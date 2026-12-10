@@ -1,24 +1,21 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
-	"usluji/internal/database"
-	"usluji/internal/models"
+	"usluji/internal/api"
+	"usluji/internal/repository"
+	"usluji/internal/service"
 
 	"github.com/gin-gonic/gin"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-func RespondToOrder(c *gin.Context) {
+func (s *Server) RespondToOrder(c *gin.Context, id openapi_types.UUID) {
 	userID := c.MustGet("userID").(string)
-	orderID := c.Param("id")
+	orderID := id.String()
 
-	query := `
-		INSERT INTO responses (order_id, user_id, type)
-		VALUES ($1, $2, 'apply')
-		ON CONFLICT (order_id, user_id) DO NOTHING`
-
-	_, err := database.DB.Exec(c.Request.Context(), query, orderID, userID)
-	if err != nil {
+	if err := s.Responses.RespondToOrder(c.Request.Context(), orderID, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to respond"})
 		return
 	}
@@ -26,35 +23,21 @@ func RespondToOrder(c *gin.Context) {
 	c.Status(http.StatusCreated)
 }
 
-func OfferToUser(c *gin.Context) {
+func (s *Server) OfferToUser(c *gin.Context, id openapi_types.UUID) {
 	userID := c.MustGet("userID").(string)
-	toUserID := c.Param("id")
+	toUserID := id.String()
 
-	var req struct {
-		OrderID string `json:"order_id" binding:"required"`
-	}
-
+	var req api.OfferToUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Order ID required"})
 		return
 	}
 
-	query := `SELECT EXISTS(SELECT 1 FROM orders WHERE id = $1 AND user_id = $2)`
-
-	var exists bool
-	err := database.DB.QueryRow(c.Request.Context(), query, req.OrderID, userID).Scan(&exists)
-	if err != nil || !exists {
-		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
-		return
-	}
-
-	query = `
-		INSERT INTO responses (order_id, user_id, type)
-		VALUES ($1, $2, 'offer')
-		ON CONFLICT (order_id, user_id) DO NOTHING`
-
-	_, err = database.DB.Exec(c.Request.Context(), query, req.OrderID, toUserID)
-	if err != nil {
+	if err := s.Responses.OfferToUser(c.Request.Context(), userID, toUserID, req.OrderId.String()); err != nil {
+		if errors.Is(err, service.ErrForbidden) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to offer"})
 		return
 	}
@@ -62,103 +45,65 @@ func OfferToUser(c *gin.Context) {
 	c.Status(http.StatusCreated)
 }
 
-func GetMyOffers(c *gin.Context) {
+func (s *Server) GetMyOffers(c *gin.Context) {
 	userID := c.MustGet("userID").(string)
 
-	query := `
-		SELECT
-			r.id, r.order_id, o.title, o.user_id, u.name, u.rating, u.photo_url,
-			u.tg_username, r.status, r.created_at
-		FROM responses r
-		JOIN orders o ON r.order_id = o.id
-		JOIN users u ON o.user_id = u.id
-		WHERE r.user_id = $1 AND r.type = 'offer'
-		ORDER BY r.created_at DESC`
-
-	fetchResponses(c, query, userID)
-}
-
-func GetOrderResponses(c *gin.Context) {
-	userID := c.MustGet("userID").(string)
-	orderID := c.Param("id")
-
-	query := `
-		SELECT
-			r.id, r.order_id, o.title, r.user_id, u.name, u.rating, u.photo_url,
-			u.tg_username, r.status, r.created_at
-		FROM responses r
-		JOIN orders o ON r.order_id = o.id
-		JOIN users u ON r.user_id = u.id
-		WHERE o.user_id = $1 AND r.order_id = $2 AND r.type = 'apply'
-		ORDER BY r.created_at DESC`
-
-	fetchResponses(c, query, userID, orderID)
-}
-
-func GetMyResponses(c *gin.Context) {
-	userID := c.MustGet("userID").(string)
-
-	query := `
-		SELECT
-			r.id, r.order_id, o.title, o.user_id, u.name, u.rating, u.photo_url,
-			CASE WHEN r.status = 'accepted' THEN u.tg_username END,
-			r.status, r.created_at
-		FROM responses r
-		JOIN orders o ON r.order_id = o.id
-		JOIN users u ON o.user_id = u.id
-		WHERE r.user_id = $1 AND r.type = 'apply'
-		ORDER BY r.created_at DESC`
-
-	fetchResponses(c, query, userID)
-}
-
-func UpdateResponseStatus(c *gin.Context) {
-	userID := c.MustGet("userID").(string)
-	respID := c.Param("id")
-
-	var req struct {
-		Status string `json:"status" binding:"required,oneof=accepted rejected"`
+	responses, err := s.Responses.ListMyOffers(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
 	}
 
+	c.JSON(http.StatusOK, responses)
+}
+
+func (s *Server) GetOrderResponses(c *gin.Context, id openapi_types.UUID) {
+	userID := c.MustGet("userID").(string)
+	orderID := id.String()
+
+	responses, err := s.Responses.ListOrderResponses(c.Request.Context(), userID, orderID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses)
+}
+
+func (s *Server) GetMyResponses(c *gin.Context) {
+	userID := c.MustGet("userID").(string)
+
+	responses, err := s.Responses.ListMyResponses(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses)
+}
+
+func (s *Server) UpdateResponseStatus(c *gin.Context, id openapi_types.UUID) {
+	userID := c.MustGet("userID").(string)
+	respID := id.String()
+
+	var req api.UpdateResponseStatusRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
 		return
 	}
 
-	query := `
-		UPDATE responses r
-		SET status = $1
-		FROM orders o
-		WHERE r.id = $2 AND r.order_id = o.id AND o.user_id = $3`
-
-	_, err := database.DB.Exec(c.Request.Context(), query, req.Status, respID, userID)
-	if err != nil {
+	if err := s.Responses.UpdateStatus(c.Request.Context(), respID, userID, req.Status); err != nil {
+		if errors.Is(err, service.ErrInvalidStatus) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
+			return
+		}
+		if errors.Is(err, repository.ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Response not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Update failed"})
 		return
 	}
 
 	c.Status(http.StatusOK)
-}
-
-func fetchResponses(c *gin.Context, query string, args ...any) {
-	rows, err := database.DB.Query(c.Request.Context(), query, args...)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
-		return
-	}
-	defer rows.Close()
-
-	var responses []models.Response
-	for rows.Next() {
-		var r models.Response
-		err := rows.Scan(
-			&r.ID, &r.OrderID, &r.OrderTitle, &r.UserID, &r.UserName,
-			&r.UserRating, &r.PhotoUrl, &r.TgUsername, &r.Status, &r.CreatedAt,
-		)
-		if err == nil {
-			responses = append(responses, r)
-		}
-	}
-
-	c.JSON(http.StatusOK, responses)
 }

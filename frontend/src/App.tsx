@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Order, Profile, SortOption, TabType } from './types';
+import type { Order, Profile } from './api';
+import type { SortOption, TabType } from './types';
 import { useTheme } from './hooks/useTheme';
 import { useAuth } from './hooks/useAuth';
 import { Header } from './components/layout/Header';
@@ -10,7 +11,8 @@ import { OrderPage } from './components/features/OrderPage';
 import { PublicProfile } from './components/features/PublicProfile';
 import { CreateOrder } from './components/features/CreateOrder';
 import { MapPage } from './components/features/MapPage';
-import { api } from './api';
+import { useOrders, useProfiles } from './hooks/queries';
+import { Button, PlusIcon } from './components/ui/Base';
 
 export default function App() {
   const { isDarkMode, toggleTheme } = useTheme();
@@ -29,7 +31,11 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const activeTab: TabType = path.startsWith('/orders') ? 'orders' : path.startsWith('/map') ? 'map' : 'profiles';
+  const activeTab: TabType = path.startsWith('/orders')
+    ? 'orders'
+    : path.startsWith('/map')
+      ? 'map'
+      : 'profiles';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState<{
@@ -46,43 +52,18 @@ export default function App() {
 
   const currentSort = activeTab === 'map' ? 'date' : sortConfig[activeTab];
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const isMainList =
+    path === '/orders' || path === '/profiles' || path === '/map';
+  const defaultGeoParams = { lat: 55.75, lng: 37.61, radius: 50000 };
 
-  useEffect(() => {
-    const isMainList = path === '/orders' || path === '/profiles' || path === '/map';
-    if (!isMainList) return;
-
-    const fetchData = async () => {
-      try {
-        if (activeTab === 'map') {
-          const [o, p] = await Promise.all([
-            api.getOrders({ lat: 55.75, lng: 37.61, radius: 50000 }),
-            api.getProfiles({ lat: 55.75, lng: 37.61, radius: 50000 })
-          ]);
-          setOrders(o || []);
-          setProfiles(p || []);
-        } else if (activeTab === 'orders') {
-          const data = await api.getOrders({
-            lat: 55.75,
-            lng: 37.61,
-            radius: 50000,
-          });
-          setOrders(data || []);
-        } else {
-          const data = await api.getProfiles({
-            lat: 55.75,
-            lng: 37.61,
-            radius: 50000,
-          });
-          setProfiles(data || []);
-        }
-      } catch (e) {
-        console.error('Fetch error:', e);
-      }
-    };
-    fetchData();
-  }, [path, activeTab]);
+  const { data: orders = [] } = useOrders(
+    defaultGeoParams,
+    isMainList && (activeTab === 'orders' || activeTab === 'map'),
+  );
+  const { data: profiles = [] } = useProfiles(
+    defaultGeoParams,
+    isMainList && (activeTab === 'profiles' || activeTab === 'map'),
+  );
 
   const filteredData = useMemo(() => {
     const query = searchQuery.toLowerCase();
@@ -183,7 +164,8 @@ export default function App() {
     );
   };
 
-  const isMainPage = path === '/orders' || path === '/profiles' || path === '/map';
+  const isMainPage =
+    path === '/orders' || path === '/profiles' || path === '/map';
 
   return (
     <div className='min-h-screen bg-stone-50 pb-24 font-sans text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-200'>
@@ -201,7 +183,9 @@ export default function App() {
         <Navigation
           activeTab={activeTab}
           setActiveTab={(t) =>
-            navigate(t === 'orders' ? '/orders' : t === 'map' ? '/map' : '/profiles')
+            navigate(
+              t === 'orders' ? '/orders' : t === 'map' ? '/map' : '/profiles',
+            )
           }
           sortBy={currentSort}
           setSortBy={(newSort) =>
@@ -213,24 +197,12 @@ export default function App() {
       <main className='mx-auto max-w-3xl p-4 md:p-6'>{renderContent()}</main>
 
       {user && path === '/orders' && (
-        <button
+        <Button
           onClick={() => navigate('/create')}
-          className='fixed right-8 bottom-8 z-50 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white transition-all hover:scale-105 active:scale-95 dark:bg-amber-500 dark:text-stone-900'
+          className='fixed right-8 bottom-8 z-50 flex h-14 w-14 items-center justify-center hover:scale-105'
         >
-          <svg
-            className='h-7 w-7'
-            fill='none'
-            viewBox='0 0 24 24'
-            stroke='currentColor'
-            strokeWidth='3'
-          >
-            <path
-              d='M12 5v14M5 12h14'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-            />
-          </svg>
-        </button>
+          <PlusIcon />
+        </Button>
       )}
     </div>
   );

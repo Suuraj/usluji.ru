@@ -1,5 +1,5 @@
 import { Avatar } from '../ui/Avatar';
-import { ProfileIcon } from '../ui/Base.tsx';
+import { Input, ProfileIcon } from '../ui/Base';
 
 interface HeaderProps {
   user: { id: string; name: string; photo_url?: string | null } | null;
@@ -28,12 +28,12 @@ export const Header = ({
 
         <div className='max-w-md flex-1'>
           {showSearch && (
-            <input
+            <Input
               type='text'
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder='Поиск'
-              className='w-full rounded-full border-none bg-stone-100 px-5 py-2 font-bold transition-all outline-none focus:bg-stone-200 focus:ring-1 focus:ring-blue-600 dark:bg-stone-800 dark:focus:bg-stone-700 dark:focus:ring-amber-500'
+              className='rounded-full border-none py-2 focus:bg-stone-200 focus:ring-1 focus:ring-blue-600 dark:focus:bg-stone-700 dark:focus:ring-amber-500'
             />
           )}
         </div>

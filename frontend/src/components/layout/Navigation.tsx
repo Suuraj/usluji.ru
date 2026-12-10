@@ -48,7 +48,11 @@ export const Navigation = ({
                   : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
               }`}
             >
-              {tab === 'orders' ? 'Заказы' : tab === 'profiles' ? 'Профили' : 'Карта'}
+              {tab === 'orders'
+                ? 'Заказы'
+                : tab === 'profiles'
+                  ? 'Профили'
+                  : 'Карта'}
               {activeTab === tab && (
                 <div className='animate-in fade-in slide-in-from-bottom-1 absolute right-0 bottom-0 left-0 h-0.5 rounded-t-full bg-blue-600 dark:bg-amber-500' />
               )}
@@ -63,7 +67,8 @@ export const Navigation = ({
               className='flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-stone-100 px-4 py-2 transition-all hover:border-stone-300 active:scale-95 dark:border-stone-700 dark:bg-stone-800 dark:hover:border-stone-600'
             >
               <span className='text-xs font-medium text-stone-500 uppercase'>
-                {sortOptions.find((o) => o.id === sortBy)?.label || 'Сортировка'}
+                {sortOptions.find((o) => o.id === sortBy)?.label ||
+                  'Сортировка'}
               </span>
               <svg
                 className={`h-3 w-3 text-stone-500 transition-transform duration-300 ${isSortOpen ? 'rotate-180' : ''}`}

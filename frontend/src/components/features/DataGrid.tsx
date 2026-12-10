@@ -1,5 +1,6 @@
-import type { Order, Profile, TabType } from '../../types';
-import { Badge, Card, LocationIcon } from '../ui/Base';
+import type { Order, Profile } from '../../api';
+import type { TabType } from '../../types';
+import { Badge, Card, LocationIcon, StatusState } from '../ui/Base';
 import { Avatar } from '../ui/Avatar';
 import { formatDate, formatDistance, formatPrice } from '../../utils/format';
 
@@ -20,15 +21,12 @@ export const DataGrid = ({
 }: DataGridProps) => {
   if (data.length === 0) {
     return (
-      <div className='animate-in fade-in zoom-in-95 rounded-4xl border border-stone-100 bg-white py-32 text-center duration-500 dark:border-stone-800 dark:bg-stone-900'>
-        <p className='text-xl font-black text-stone-500'>Ничего не найдено</p>
-        <button
-          onClick={onReset}
-          className='mt-6 cursor-pointer text-xs font-medium tracking-widest text-blue-600 uppercase transition-opacity hover:opacity-70 dark:text-amber-500'
-        >
-          Сбросить фильтры
-        </button>
-      </div>
+      <StatusState
+        variant='empty'
+        message='Ничего не найдено'
+        actionLabel='Сбросить фильтры'
+        onAction={onReset}
+      />
     );
   }
 
@@ -89,12 +87,10 @@ export const DataGrid = ({
               </p>
               <div className='flex gap-2'>
                 {profile.rating != null && (
-                  <Badge className='border-amber-500 bg-amber-500/5 text-amber-500'>
-                    ★ {profile.rating.toFixed(1)}
-                  </Badge>
+                  <Badge variant='rating'>★ {profile.rating.toFixed(1)}</Badge>
                 )}
                 {profile.distance != null && (
-                  <Badge className='border-stone-200 bg-stone-100 text-stone-500 dark:border-stone-700 dark:bg-stone-800'>
+                  <Badge variant='neutral'>
                     <LocationIcon />
                     {formatDistance(profile.distance)}
                   </Badge>

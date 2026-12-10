@@ -1,9 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../../api';
-import { Badge, Button, Card, LocationIcon, TelegramIcon } from '../ui/Base';
+import {
+  useMyResponses,
+  useOrder,
+  useOrderResponses,
+  useRespondToOrder,
+  useUpdateResponseStatus,
+} from '../../hooks/queries';
+import {
+  Badge,
+  Button,
+  Card,
+  LocationIcon,
+  StatusState,
+  TelegramLink,
+} from '../ui/Base';
 import { Avatar } from '../ui/Avatar';
 import { formatPrice } from '../../utils/format';
-import type { Order, Response } from '../../types';
 
 export const OrderPage = ({
   orderId,
@@ -14,38 +25,21 @@ export const OrderPage = ({
   user: { id: string; name: string } | null;
   onProfileClick: (id: string) => void;
 }) => {
-  const [order, setOrder] = useState<Order | null>(null);
-  const [responses, setResponses] = useState<Response[]>([]);
-  const [hasResponded, setHasResponded] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { data: order, isLoading, isError } = useOrder(orderId);
+  const isOwner = Boolean(order && user?.id === order.user_id);
 
-  const loadData = useCallback(async () => {
-    try {
-      const data = await api.getOrder(orderId);
-      setOrder(data);
+  const { data: responses = [] } = useOrderResponses(orderId, isOwner);
+  const { data: myResponses = [] } = useMyResponses(
+    Boolean(user && order && !isOwner),
+  );
+  const hasResponded = myResponses.some((r) => r.order_id === orderId);
 
-      if (user?.id === data.user_id) {
-        const resps = await api.getOrderResponses(orderId);
-        setResponses(resps || []);
-      } else if (user) {
-        const myResps = await api.getMyResponses();
-        setHasResponded(myResps.some((r) => r.order_id === orderId));
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [orderId, user]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const respondMutation = useRespondToOrder(orderId);
+  const updateStatusMutation = useUpdateResponseStatus(orderId);
 
   const handleRespond = async () => {
     try {
-      await api.respondToOrder(orderId);
-      setHasResponded(true);
+      await respondMutation.mutateAsync();
     } catch {
       alert('Ошибка при отклике');
     }
@@ -56,21 +50,14 @@ export const OrderPage = ({
     status: 'accepted' | 'rejected',
   ) => {
     try {
-      await api.updateResponseStatus(respId, status);
-      loadData();
+      await updateStatusMutation.mutateAsync({ responseId: respId, status });
     } catch {
       alert('Ошибка обновления');
     }
   };
 
-  if (loading || !order)
-    return (
-      <div className='animate-pulse py-20 text-center text-sm font-black tracking-widest text-stone-500 uppercase'>
-        Загрузка...
-      </div>
-    );
-
-  const isOwner = user?.id === order.user_id;
+  if (isLoading) return <StatusState message='Загрузка...' />;
+  if (isError || !order) return <StatusState message='Заказ не найден' />;
 
   return (
     <div className='mx-auto max-w-3xl pb-20 text-left'>
@@ -82,7 +69,7 @@ export const OrderPage = ({
           >
             <Avatar
               src={order.photo_url}
-              name={order.user_name}
+              name={order.user_name || ''}
               className='h-16 w-16 text-2xl'
             />
             <div>
@@ -91,12 +78,12 @@ export const OrderPage = ({
               </p>
               <div className='mt-1 flex items-center gap-1'>
                 {order.user_rating != null && (
-                  <Badge className='border-amber-500/20 bg-amber-500/5 text-amber-500'>
+                  <Badge variant='rating'>
                     ★ {order.user_rating.toFixed(1)}
                   </Badge>
                 )}
                 {order.address && (
-                  <Badge className='border-stone-100 bg-stone-50 text-stone-500 dark:border-stone-800 dark:bg-stone-800/50'>
+                  <Badge variant='neutral'>
                     <LocationIcon />
                     {order.address}
                   </Badge>
@@ -105,16 +92,7 @@ export const OrderPage = ({
             </div>
           </div>
 
-          {order.tg_username && (
-            <a
-              href={`https://t.me/${order.tg_username}`}
-              target='_blank'
-              rel='noreferrer'
-              className='rounded-full border border-stone-200 bg-stone-100 text-stone-500 transition-all hover:border-blue-600 hover:text-[#2AABEE] active:scale-95 dark:border-stone-700 dark:bg-stone-800 dark:hover:border-amber-500'
-            >
-              <TelegramIcon className='h-14 w-14' />
-            </a>
-          )}
+          <TelegramLink username={order.tg_username} />
         </div>
 
         <div className='space-y-6'>
@@ -165,7 +143,7 @@ export const OrderPage = ({
                   >
                     <Avatar
                       src={resp.photo_url}
-                      name={resp.user_name}
+                      name={resp.user_name || ''}
                       className='h-12 w-12 text-lg'
                     />
                     <div>

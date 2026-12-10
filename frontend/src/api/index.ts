@@ -1,52 +1,112 @@
-import type {Order, Profile, Response} from '../types';
+import createClient, { type Middleware } from 'openapi-fetch';
+import type { components, paths } from './schema';
+
+export type GeoPoint = components['schemas']['GeoPoint'];
+export type Profile = components['schemas']['User'];
+export type Order = components['schemas']['Order'];
+export type Response = components['schemas']['Response'];
+export type TelegramAuthRequest = components['schemas']['TelegramAuthRequest'];
+export type CreateOrderRequest = components['schemas']['CreateOrderRequest'];
+export type UpdateProfileRequest =
+  components['schemas']['UpdateProfileRequest'];
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
-const fetcher = async (path: string, options: RequestInit = {}) => {
-  const token = localStorage.getItem('token');
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token && {'Authorization': `Bearer ${token}`}),
-    ...options.headers,
-  };
-
-  const res = await fetch(`${API_URL}${path}`, {...options, headers});
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({error: 'Unknown error'}));
-    throw new Error(error.error || 'Server error');
-  }
-  return res.headers.get("content-length") === "0" ? null : res.json();
+const authMiddleware: Middleware = {
+  async onRequest({ request }) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      request.headers.set('Authorization', `Bearer ${token}`);
+    }
+    return request;
+  },
 };
 
+const client = createClient<paths>({ baseUrl: API_URL });
+client.use(authMiddleware);
+
+function unwrap<T>(result: { data?: T; error?: unknown }): T {
+  if (result.error !== undefined) {
+    const err = result.error as { error?: string } | undefined;
+    throw new Error(err?.error || 'Server error');
+  }
+  return result.data as T;
+}
+
 export const api = {
-  auth: (tgData: any) => fetcher('/auth', {method: 'POST', body: JSON.stringify(tgData)}),
+  auth: async (tgData: TelegramAuthRequest) =>
+    unwrap(await client.POST('/auth', { body: tgData })),
 
-  getOrders: (params: { lat: number; lng: number; radius: number; page?: number }): Promise<Order[]> =>
-    fetcher(`/orders?lat=${params.lat}&lng=${params.lng}&radius=${params.radius}&page=${params.page || 1}`),
+  getOrders: async (params: {
+    lat: number;
+    lng: number;
+    radius: number;
+    page?: number;
+  }) =>
+    unwrap(
+      await client.GET('/orders', {
+        params: { query: { ...params, page: params.page ?? 1 } },
+      }),
+    ),
 
-  getOrder: (id: string): Promise<Order> => fetcher(`/orders/${id}`),
+  getOrder: async (id: string) =>
+    unwrap(await client.GET('/orders/{id}', { params: { path: { id } } })),
 
-  createOrder: (data: Partial<Order>) =>
-    fetcher('/orders', {method: 'POST', body: JSON.stringify(data)}),
+  createOrder: async (data: CreateOrderRequest) =>
+    unwrap(await client.POST('/orders', { body: data })),
 
-  respondToOrder: (id: string) => fetcher(`/orders/${id}/respond`, {method: 'POST'}),
+  respondToOrder: async (id: string) =>
+    unwrap(
+      await client.POST('/orders/{id}/respond', { params: { path: { id } } }),
+    ),
 
-  getProfiles: (params: { lat: number; lng: number; radius: number; page?: number }): Promise<Profile[]> =>
-    fetcher(`/profiles?lat=${params.lat}&lng=${params.lng}&radius=${params.radius}&page=${params.page || 1}`),
+  getProfiles: async (params: {
+    lat: number;
+    lng: number;
+    radius: number;
+    page?: number;
+  }) =>
+    unwrap(
+      await client.GET('/profiles', {
+        params: { query: { ...params, page: params.page ?? 1 } },
+      }),
+    ),
 
-  getProfile: (id: string, hideOrders = false): Promise<{ profile: Profile; orders: Order[] }> =>
-    fetcher(`/profiles/${id}${hideOrders ? '?hide_orders=true' : ''}`),
+  getProfile: async (id: string, hideOrders = false) =>
+    unwrap(
+      await client.GET('/profiles/{id}', {
+        params: {
+          path: { id },
+          query: hideOrders ? { hide_orders: true } : undefined,
+        },
+      }),
+    ),
 
-  updateProfile: (data: Partial<Profile>) =>
-    fetcher('/profile', {method: 'PUT', body: JSON.stringify(data)}),
+  updateProfile: async (data: UpdateProfileRequest) =>
+    unwrap(await client.PUT('/profile', { body: data })),
 
-  offerToUser: (profileId: string, orderId: string) =>
-    fetcher(`/profiles/${profileId}/offer`, {method: 'POST', body: JSON.stringify({order_id: orderId})}),
+  offerToUser: async (profileId: string, orderId: string) =>
+    unwrap(
+      await client.POST('/profiles/{id}/offer', {
+        params: { path: { id: profileId } },
+        body: { order_id: orderId },
+      }),
+    ),
 
-  getMyResponses: (): Promise<Response[]> => fetcher('/my/responses'),
-  getMyOffers: (): Promise<Response[]> => fetcher('/my/offers'),
-  getOrderResponses: (id: string): Promise<Response[]> => fetcher(`/orders/${id}/responses`),
+  getMyResponses: async () => unwrap(await client.GET('/my/responses')),
 
-  updateResponseStatus: (id: string, status: 'accepted' | 'rejected') =>
-    fetcher(`/responses/${id}/status`, {method: 'PATCH', body: JSON.stringify({status})}),
+  getMyOffers: async () => unwrap(await client.GET('/my/offers')),
+
+  getOrderResponses: async (id: string) =>
+    unwrap(
+      await client.GET('/orders/{id}/responses', { params: { path: { id } } }),
+    ),
+
+  updateResponseStatus: async (id: string, status: 'accepted' | 'rejected') =>
+    unwrap(
+      await client.PATCH('/responses/{id}/status', {
+        params: { path: { id } },
+        body: { status },
+      }),
+    ),
 };

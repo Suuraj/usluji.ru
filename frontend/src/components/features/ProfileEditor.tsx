@@ -1,11 +1,18 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
-import { TelegramAuth } from './TelegramAuth';
-import { api } from '../../api';
+import { useForm } from 'react-hook-form';
+import { useProfile, useUpdateProfile } from '../../hooks/queries/profiles';
+import {
+  type UpdateProfileFormValues,
+  type UpdateProfilePayload,
+  updateProfileSchema,
+} from '../../schemas/forms';
 import { Button, Card, Input, ProfileIcon } from '../ui/Base';
+import { TelegramAuth } from './TelegramAuth';
 
 interface ProfileEditorProps {
   user: { id: string; name: string } | null;
-  onAuth: (data: any) => void;
+  onAuth: (data: unknown) => void;
   onLogout: () => void;
   isDarkMode: boolean;
   toggleTheme: () => void;
@@ -18,46 +25,55 @@ export const ProfileEditor = ({
   isDarkMode,
   toggleTheme,
 }: ProfileEditorProps) => {
-  const [form, setForm] = useState({
-    name: '',
-    role: '' as string | null,
-    description: '' as string | null,
-    address: '' as string | null,
-    lat: null as number | null,
-    lng: null as number | null,
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const { data: profileData } = useProfile(user?.id ?? '', true, Boolean(user));
+  const updateProfileMutation = useUpdateProfile();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<UpdateProfileFormValues, unknown, UpdateProfilePayload>({
+    resolver: zodResolver(updateProfileSchema),
+    defaultValues: {
+      name: '',
+      role: '',
+      description: '',
+      address: '',
+      lat: null,
+      lng: null,
+    },
   });
 
   useEffect(() => {
-    if (user) {
-      api
-        .getProfile(user.id, true)
-        .then((data) => {
-          setForm({
-            name: data.profile.name || '',
-            role: data.profile.role ?? null,
-            description: data.profile.description ?? null,
-            address: data.profile.address ?? null,
-            lat: data.profile.location?.lat ?? null,
-            lng: data.profile.location?.lng ?? null,
-          });
-        })
-        .catch(console.error);
+    if (profileData?.profile) {
+      reset({
+        name: profileData.profile.name || '',
+        role: profileData.profile.role ?? '',
+        description: profileData.profile.description ?? '',
+        address: profileData.profile.address ?? '',
+        lat: profileData.profile.location?.lat ?? null,
+        lng: profileData.profile.location?.lng ?? null,
+      });
     }
-  }, [user]);
+  }, [profileData, reset]);
 
-  const handleSave = async () => {
+  const onSubmit = async (data: UpdateProfilePayload) => {
+    setStatusMessage(null);
     try {
-      const payload = {
-        ...form,
-        name: form.name.trim(),
-        role: form.role?.trim() || null,
-        description: form.description?.trim() || null,
-        address: form.address?.trim() || null,
-      };
-      await api.updateProfile(payload);
-      alert('Изменения сохранены');
+      await updateProfileMutation.mutateAsync({
+        name: data.name,
+        role: data.role ?? null,
+        description: data.description ?? null,
+        address: data.address ?? null,
+        lat: data.lat ?? null,
+        lng: data.lng ?? null,
+      });
+      setStatusMessage('Изменения сохранены');
     } catch {
-      alert('Ошибка при сохранении');
+      setError('root', { message: 'Ошибка при сохранении' });
     }
   };
 
@@ -93,42 +109,56 @@ export const ProfileEditor = ({
           </Button>
         </div>
 
-        <div className='space-y-6 border-t border-stone-100 pt-6 text-left dark:border-stone-800'>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className='space-y-6 border-t border-stone-100 pt-6 text-left dark:border-stone-800'
+        >
           <Input
             label='Имя'
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            error={errors.name?.message}
+            {...register('name')}
           />
           <Input
             label='Специализация'
-            value={form.role || ''}
-            onChange={(e) => setForm({ ...form, role: e.target.value || null })}
+            error={errors.role?.message}
+            {...register('role')}
           />
           <Input
             label='О себе'
             type='textarea'
-            value={form.description || ''}
-            onChange={(e) =>
-              setForm({ ...form, description: e.currentTarget.value || null })
-            }
+            error={errors.description?.message}
+            {...register('description')}
           />
           <Input
             label='Адрес'
-            value={form.address || ''}
-            onChange={(e) =>
-              setForm({ ...form, address: e.target.value || null })
-            }
+            error={errors.address?.message}
+            {...register('address')}
           />
 
+          {errors.root?.message && (
+            <p className='text-center text-xs font-black tracking-widest text-red-500 uppercase'>
+              {errors.root.message}
+            </p>
+          )}
+          {statusMessage && (
+            <p className='text-center text-xs font-black tracking-widest text-emerald-600 uppercase dark:text-emerald-400'>
+              {statusMessage}
+            </p>
+          )}
+
           <div className='flex flex-col items-center gap-6 pt-4'>
-            <Button onClick={handleSave} className='px-12 py-4'>
+            <Button
+              type='submit'
+              isDisabled={isSubmitting || updateProfileMutation.isPending}
+              className='px-12 py-4'
+            >
               Сохранить
             </Button>
             <Button variant='danger' onClick={onLogout}>
               Выйти
             </Button>
           </div>
-        </div>
+        </form>
       </Card>
     </div>
   );

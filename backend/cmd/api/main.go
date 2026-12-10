@@ -9,22 +9,47 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	"usluji/internal/api"
+	"usluji/internal/auth"
+	"usluji/internal/config"
 	"usluji/internal/database"
 	"usluji/internal/handlers"
 	"usluji/internal/middleware"
+	"usluji/internal/repository"
+	"usluji/internal/service"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
-	database.Init()
-	defer database.DB.Close()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Failed to load config: %v", err)
+	}
+
+	db, err := database.NewPool(context.Background(), cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to initialize database: %v", err)
+	}
+	defer db.Close()
+
+	tokenService := auth.NewTokenService(cfg.JWTSecret)
+	userRepo := repository.NewPostgresUserRepository(db)
+	orderRepo := repository.NewPostgresOrderRepository(db)
+	responseRepo := repository.NewPostgresResponseRepository(db)
+
+	authService := service.NewAuthService(userRepo, tokenService, os.Getenv("BOT_TOKEN"))
+	orderService := service.NewOrderService(orderRepo)
+	profileService := service.NewProfileService(userRepo, orderRepo)
+	responseService := service.NewResponseService(responseRepo, orderRepo)
+
+	server := handlers.NewServer(authService, orderService, profileService, responseService)
 
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"https://usluji.ru"},
+		AllowOrigins:     cfg.CORSOrigins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Authorization", "Content-Type"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -32,37 +57,22 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	api := r.Group("/api")
-	{
-		api.POST("/auth", handlers.AuthHandler)
-		api.GET("/orders", handlers.GetOrders)
-		api.GET("/profiles", handlers.GetProfiles)
-
-		auth := api.Group("/")
-		auth.Use(middleware.AuthRequired())
-		{
-			auth.POST("/orders", handlers.CreateOrder)
-			auth.GET("/orders/:id", handlers.GetOrder)
-			auth.POST("/orders/:id/respond", handlers.RespondToOrder)
-			auth.GET("/orders/:id/responses", handlers.GetOrderResponses)
-
-			auth.PUT("/profile", handlers.UpdateProfile)
-			auth.GET("/profiles/:id", handlers.GetProfile)
-			auth.POST("/profiles/:id/offer", handlers.OfferToUser)
-
-			auth.GET("/my/offers", handlers.GetMyOffers)
-			auth.GET("/my/responses", handlers.GetMyResponses)
-			auth.PATCH("/responses/:id/status", handlers.UpdateResponseStatus)
-		}
-	}
-
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	apiGroup := r.Group("/api")
+	authMiddleware := middleware.AuthRequired(tokenService)
+	api.RegisterHandlersWithOptions(apiGroup, server, api.GinServerOptions{
+		Middlewares: []api.MiddlewareFunc{
+			func(c *gin.Context) {
+				switch c.Request.Method + " " + c.FullPath() {
+				case "POST /api/auth", "GET /api/orders", "GET /api/profiles":
+					return
+				}
+				authMiddleware(c)
+			},
+		},
+	})
 
 	srv := &http.Server{
-		Addr:    ":" + port,
+		Addr:    ":" + cfg.Port,
 		Handler: r,
 	}
 

@@ -1,10 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import { api } from '../../api';
-import { Badge, Button, Card, LocationIcon, TelegramIcon } from '../ui/Base';
+import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import {
+  useOfferToUser,
+  useOrders,
+  useProfile,
+} from '../../hooks/queries';
+import {
+  Badge,
+  Button,
+  Card,
+  LocationIcon,
+  Modal,
+  StatusState,
+  TelegramLink,
+} from '../ui/Base';
 import { Avatar } from '../ui/Avatar';
-import { useClickOutside } from '../../hooks/useClickOutside';
 import { formatDate, formatPrice } from '../../utils/format';
-import type { Order, Profile } from '../../types';
 
 export const PublicProfile = ({
   profileId,
@@ -13,46 +24,23 @@ export const PublicProfile = ({
   profileId: string;
   onOrderClick: (id: string) => void;
 }) => {
-  const [data, setData] = useState<{
-    profile: Profile;
-    orders: Order[];
-  } | null>(null);
-  const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const { user } = useAuth();
   const [showOfferModal, setShowOfferModal] = useState(false);
-  const [loading, setLoading] = useState(true);
 
-  const modalRef = useRef<HTMLDivElement>(null);
-  useClickOutside(modalRef, () => setShowOfferModal(false));
+  const { data, isLoading, isError } = useProfile(profileId);
+  const isMe = user?.id === profileId;
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const res = await api.getProfile(profileId);
-        setData(res);
+  const { data: allOrders = [] } = useOrders(
+    { lat: 55.75, lng: 37.61, radius: 1000000 },
+    Boolean(user && !isMe),
+  );
+  const myOrders = allOrders.filter((o) => o.user_id === user?.id);
 
-        const token = localStorage.getItem('token');
-        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-
-        if (token && currentUser.id && currentUser.id !== profileId) {
-          const orders = await api.getOrders({
-            lat: 55.75,
-            lng: 37.61,
-            radius: 1000000,
-          });
-          setMyOrders(orders.filter((o) => o.user_id === currentUser.id));
-        }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadData();
-  }, [profileId]);
+  const offerMutation = useOfferToUser(profileId);
 
   const handleOffer = async (orderId: string) => {
     try {
-      await api.offerToUser(profileId, orderId);
+      await offerMutation.mutateAsync(orderId);
       setShowOfferModal(false);
       alert('Заказ предложен');
     } catch {
@@ -60,16 +48,10 @@ export const PublicProfile = ({
     }
   };
 
-  if (loading || !data)
-    return (
-      <div className='animate-pulse py-20 text-center text-sm font-black tracking-widest text-stone-500 uppercase'>
-        {loading ? 'Загрузка...' : 'Профиль не найден'}
-      </div>
-    );
+  if (isLoading) return <StatusState message='Загрузка...' />;
+  if (isError || !data) return <StatusState message='Профиль не найден' />;
 
   const { profile, orders } = data;
-  const isMe =
-    JSON.parse(localStorage.getItem('user') || '{}').id === profileId;
 
   return (
     <div className='mx-auto max-w-3xl pb-20 text-left'>
@@ -87,12 +69,10 @@ export const PublicProfile = ({
               </p>
               <div className='mt-1 flex items-center gap-1'>
                 {profile.rating != null && (
-                  <Badge className='border-amber-500/20 bg-amber-500/5 text-amber-500'>
-                    ★ {profile.rating.toFixed(1)}
-                  </Badge>
+                  <Badge variant='rating'>★ {profile.rating.toFixed(1)}</Badge>
                 )}
                 {profile.address && (
-                  <Badge className='border-stone-100 bg-stone-50 text-stone-500 dark:border-stone-800 dark:bg-stone-800/50'>
+                  <Badge variant='neutral'>
                     <LocationIcon />
                     {profile.address}
                   </Badge>
@@ -101,16 +81,7 @@ export const PublicProfile = ({
             </div>
           </div>
 
-          {profile.tg_username && (
-            <a
-              href={`https://t.me/${profile.tg_username}`}
-              target='_blank'
-              rel='noreferrer'
-              className='rounded-full border border-stone-200 bg-stone-100 text-stone-500 transition-all hover:border-blue-600 hover:text-[#2AABEE] active:scale-95 dark:border-stone-700 dark:bg-stone-800 dark:hover:border-amber-500'
-            >
-              <TelegramIcon className='h-14 w-14' />
-            </a>
-          )}
+          <TelegramLink username={profile.tg_username} />
         </div>
 
         <div className='space-y-6'>
@@ -168,37 +139,32 @@ export const PublicProfile = ({
         </div>
       </div>
 
-      {showOfferModal && (
-        <div className='animate-in fade-in fixed inset-0 z-100 flex items-center justify-center bg-stone-950/60 backdrop-blur-md'>
-          <div ref={modalRef} className='w-full max-w-md p-4'>
-            <Card className='rounded-4xl border-none'>
-              <h2 className='mb-4 text-center text-lg font-black tracking-widest text-stone-800 uppercase dark:text-stone-200'>
-                Ваши заказы
-              </h2>
-              <div className='custom-scrollbar max-h-[50vh] space-y-2 overflow-y-auto pr-2'>
-                {myOrders.map((o) => (
-                  <div
-                    key={o.id}
-                    onClick={() => handleOffer(o.id)}
-                    className='group cursor-pointer rounded-2xl border border-stone-100 bg-stone-50 p-5 transition-all hover:bg-blue-600 active:scale-95 dark:border-stone-800 dark:bg-stone-800/50 dark:hover:bg-amber-500'
-                  >
-                    <p className='text-xs font-black tracking-widest text-stone-500 uppercase transition-colors group-hover:text-white dark:group-hover:text-stone-900'>
-                      {o.title}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <Button
-                variant='secondary'
-                onClick={() => setShowOfferModal(false)}
-                className='mt-6 w-full py-4'
-              >
-                Закрыть
-              </Button>
-            </Card>
-          </div>
+      <Modal
+        isOpen={showOfferModal}
+        onClose={() => setShowOfferModal(false)}
+        title='Ваши заказы'
+      >
+        <div className='custom-scrollbar max-h-[50vh] space-y-2 overflow-y-auto pr-2'>
+          {myOrders.map((o) => (
+            <div
+              key={o.id}
+              onClick={() => handleOffer(o.id)}
+              className='group cursor-pointer rounded-2xl border border-stone-100 bg-stone-50 p-5 transition-all hover:bg-blue-600 active:scale-95 dark:border-stone-800 dark:bg-stone-800/50 dark:hover:bg-amber-500'
+            >
+              <p className='text-xs font-black tracking-widest text-stone-500 uppercase transition-colors group-hover:text-white dark:group-hover:text-stone-900'>
+                {o.title}
+              </p>
+            </div>
+          ))}
         </div>
-      )}
+        <Button
+          variant='secondary'
+          onClick={() => setShowOfferModal(false)}
+          className='mt-6 w-full py-4'
+        >
+          Закрыть
+        </Button>
+      </Modal>
     </div>
   );
 };

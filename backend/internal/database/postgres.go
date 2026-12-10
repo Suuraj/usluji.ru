@@ -2,14 +2,11 @@ package database
 
 import (
 	"context"
-	"log"
-	"os"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-var DB *pgxpool.Pool
 
 const schema = `
 CREATE EXTENSION IF NOT EXISTS postgis;
@@ -53,30 +50,29 @@ CREATE INDEX IF NOT EXISTS idx_users_location ON users USING GIST (location);
 CREATE INDEX IF NOT EXISTS idx_orders_location ON orders USING GIST (location);
 `
 
-func Init() {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		log.Fatal("DATABASE_URL environment variable is not set")
-	}
-
+func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		log.Fatalf("Failed to parse config: %v", err)
+		return nil, fmt.Errorf("parse database config: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	initCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	DB, err = pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.NewWithConfig(initCtx, config)
 	if err != nil {
-		log.Fatalf("Failed to connect to Postgres: %v", err)
+		return nil, fmt.Errorf("connect to postgres: %w", err)
 	}
 
-	if err := DB.Ping(ctx); err != nil {
-		log.Fatalf("Postgres is unreachable: %v", err)
+	if err := pool.Ping(initCtx); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
 
-	if _, err := DB.Exec(ctx, schema); err != nil {
-		log.Fatalf("Failed to apply schema: %v", err)
+	if _, err := pool.Exec(initCtx, schema); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+
+	return pool, nil
 }

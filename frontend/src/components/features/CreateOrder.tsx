@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { api } from '../../api';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useCreateOrder } from '../../hooks/queries/orders';
+import {
+  type CreateOrderFormValues,
+  type CreateOrderPayload,
+  createOrderSchema,
+} from '../../schemas/forms';
 import { Button, Card, Input } from '../ui/Base';
 
 export const CreateOrder = ({
@@ -7,51 +13,44 @@ export const CreateOrder = ({
 }: {
   onCreated: (id: string) => void;
 }) => {
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    address: '' as string | null,
-    price: null as number | null,
-    lat: null as number | null,
-    lng: null as number | null,
+  const createOrderMutation = useCreateOrder();
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateOrderFormValues, unknown, CreateOrderPayload>({
+    resolver: zodResolver(createOrderSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      address: '',
+      price: null,
+      lat: null,
+      lng: null,
+    },
   });
 
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    setError(null);
-    if (!form.title.trim() || !form.description.trim()) {
-      setError('Заполните название и описание');
-      return;
-    }
-
-    setIsSubmitting(true);
+  const onSubmit = async (data: CreateOrderPayload) => {
     try {
-      const payload = {
-        ...form,
-        title: form.title.trim(),
-        description: form.description.trim(),
-        address: form.address?.trim() || null,
-        price: form.price && form.price > 0 ? form.price : null,
-      };
+      const created = await createOrderMutation.mutateAsync({
+        title: data.title,
+        description: data.description,
+        address: data.address ?? null,
+        price: data.price ?? null,
+        lat: data.lat ?? null,
+        lng: data.lng ?? null,
+      });
 
-      const data = await api.createOrder(payload);
-      if (data?.id) {
-        onCreated(data.id);
+      if (created?.id) {
+        onCreated(created.id);
       } else {
-        throw new Error();
+        setError('root', { message: 'Не удалось создать заказ' });
       }
     } catch {
-      setError('Не удалось создать заказ');
-    } finally {
-      setIsSubmitting(false);
+      setError('root', { message: 'Не удалось создать заказ' });
     }
-  };
-
-  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, '');
-    setForm({ ...form, price: val === '' ? null : parseInt(val, 10) });
   };
 
   return (
@@ -61,58 +60,61 @@ export const CreateOrder = ({
           <h2 className='text-xl font-black tracking-widest text-stone-700 uppercase dark:text-stone-300'>
             Новый заказ
           </h2>
-          {error && (
+          {errors.root?.message && (
             <p className='mb-1 animate-pulse text-xs font-black tracking-widest text-red-500 uppercase'>
-              {error}
+              {errors.root.message}
             </p>
           )}
         </div>
 
-        <div className='space-y-6 border-t border-stone-100 pt-6 dark:border-stone-800'>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className='space-y-6 border-t border-stone-100 pt-6 dark:border-stone-800'
+        >
           <Input
             label='Что нужно сделать?'
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            error={errors.title?.message}
+            {...register('title')}
           />
 
           <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
             <Input
               label='Бюджет (₽)'
               inputMode='numeric'
-              value={form.price ?? ''}
-              onChange={handlePriceChange}
+              error={errors.price?.message}
+              {...register('price', {
+                setValueAs: (val: string) => {
+                  const trimmed = String(val ?? '').trim();
+                  if (trimmed === '') return null;
+                  const parsed = Number(trimmed);
+                  return Number.isNaN(parsed) ? NaN : parsed;
+                },
+              })}
             />
             <Input
               label='Адрес'
-              value={form.address || ''}
-              onChange={(e) =>
-                setForm({ ...form, address: e.target.value || null })
-              }
+              error={errors.address?.message}
+              {...register('address')}
             />
           </div>
 
           <Input
             label='Подробности'
             type='textarea'
-            value={form.description}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                description: (e.target as HTMLTextAreaElement).value,
-              })
-            }
+            error={errors.description?.message}
+            {...register('description')}
           />
 
           <div className='flex justify-center pt-4'>
             <Button
-              onClick={handleSubmit}
-              isDisabled={isSubmitting}
+              type='submit'
+              isDisabled={isSubmitting || createOrderMutation.isPending}
               className='px-12 py-4'
             >
               Опубликовать
             </Button>
           </div>
-        </div>
+        </form>
       </Card>
     </div>
   );

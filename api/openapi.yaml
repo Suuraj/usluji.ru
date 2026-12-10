@@ -1,0 +1,736 @@
+openapi: 3.0.3
+info:
+  title: usluji.ru API
+  version: 1.0.0
+  description: Peer-to-peer platform for everyday tasks and work cooperation.
+
+servers:
+  - url: /api
+    description: API base path
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+
+    GeoPoint:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          nullable: true
+        lng:
+          type: number
+          format: double
+          nullable: true
+
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        tg_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        role:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        tg_username:
+          type: string
+          nullable: true
+        photo_url:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        location:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/GeoPoint'
+          nullable: true
+        distance:
+          type: number
+          format: double
+          nullable: true
+        rating:
+          type: number
+          format: double
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    Order:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - description
+        - price
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        user_rating:
+          type: number
+          format: double
+          nullable: true
+        tg_username:
+          type: string
+          nullable: true
+        photo_url:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: integer
+          format: int64
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        location:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/GeoPoint'
+          nullable: true
+        distance:
+          type: number
+          format: double
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    Response:
+      type: object
+      required:
+        - id
+        - order_id
+        - user_id
+        - type
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        order_title:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        user_rating:
+          type: number
+          format: double
+          nullable: true
+        tg_username:
+          type: string
+          nullable: true
+        photo_url:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum:
+            - apply
+            - offer
+        status:
+          type: string
+          enum:
+            - pending
+            - accepted
+            - rejected
+        created_at:
+          type: string
+          format: date-time
+
+    TelegramAuthRequest:
+      type: object
+      required:
+        - id
+        - auth_date
+        - hash
+      properties:
+        id:
+          type: integer
+          format: int64
+        auth_date:
+          type: integer
+          format: int64
+        first_name:
+          type: string
+        last_name:
+          type: string
+        username:
+          type: string
+        photo_url:
+          type: string
+        hash:
+          type: string
+
+    AuthResponse:
+      type: object
+      required:
+        - token
+        - user_id
+      properties:
+        token:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - title
+        - description
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 3000
+        price:
+          type: integer
+          format: int64
+          nullable: true
+        address:
+          type: string
+          maxLength: 200
+          nullable: true
+        lat:
+          type: number
+          format: double
+          nullable: true
+        lng:
+          type: number
+          format: double
+          nullable: true
+
+    CreateOrderResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+
+    UpdateProfileRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        role:
+          type: string
+          maxLength: 100
+          nullable: true
+        description:
+          type: string
+          maxLength: 3000
+          nullable: true
+        address:
+          type: string
+          maxLength: 200
+          nullable: true
+        lat:
+          type: number
+          format: double
+          nullable: true
+        lng:
+          type: number
+          format: double
+          nullable: true
+
+    ProfileDetailResponse:
+      type: object
+      required:
+        - profile
+        - orders
+      properties:
+        profile:
+          $ref: '#/components/schemas/User'
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+    OfferToUserRequest:
+      type: object
+      required:
+        - order_id
+      properties:
+        order_id:
+          type: string
+          format: uuid
+
+    UpdateResponseStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - accepted
+            - rejected
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+paths:
+  /auth:
+    post:
+      summary: Authenticate with Telegram Login Widget
+      operationId: authenticateTelegram
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramAuthRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders:
+    get:
+      summary: List orders near location
+      operationId: getOrders
+      tags:
+        - Orders
+      security: []
+      parameters:
+        - name: lat
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 55.75
+        - name: lng
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 37.61
+        - name: radius
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 50000
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      summary: Create a new order
+      operationId: createOrder
+      tags:
+        - Orders
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders/{id}:
+    get:
+      summary: Get order by ID
+      operationId: getOrder
+      tags:
+        - Orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders/{id}/respond:
+    post:
+      summary: Apply to an order
+      operationId: respondToOrder
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Response recorded
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders/{id}/responses:
+    get:
+      summary: List responses for an order owned by the current user
+      operationId: getOrderResponses
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of responses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Response'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /profile:
+    put:
+      summary: Update current user profile
+      operationId: updateProfile
+      tags:
+        - Profiles
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /profiles:
+    get:
+      summary: List user profiles near location
+      operationId: getProfiles
+      tags:
+        - Profiles
+      security: []
+      parameters:
+        - name: lat
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 55.75
+        - name: lng
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 37.61
+        - name: radius
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 50000
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: List of profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /profiles/{id}:
+    get:
+      summary: Get user profile by ID
+      operationId: getProfile
+      tags:
+        - Profiles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: hide_orders
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Profile details and user orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /profiles/{id}/offer:
+    post:
+      summary: Offer an order to a user
+      operationId: offerToUser
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferToUserRequest'
+      responses:
+        '201':
+          description: Offer created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /my/offers:
+    get:
+      summary: List offers received by the current user
+      operationId: getMyOffers
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Response'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /my/responses:
+    get:
+      summary: List applications sent by the current user
+      operationId: getMyResponses
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of responses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Response'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /responses/{id}/status:
+    patch:
+      summary: Accept or reject a response
+      operationId: updateResponseStatus
+      tags:
+        - Responses
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateResponseStatusRequest'
+      responses:
+        '200':
+          description: Response status updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'

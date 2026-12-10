@@ -1,9 +1,11 @@
-import {useEffect, useState} from 'react';
+import { useEffect, useState } from 'react';
 
 export function useTheme() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
-    return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return saved
+      ? saved === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
   useEffect(() => {
@@ -18,5 +20,5 @@ export function useTheme() {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
   }, [isDarkMode]);
 
-  return {isDarkMode, toggleTheme: () => setIsDarkMode(prev => !prev)};
+  return { isDarkMode, toggleTheme: () => setIsDarkMode((prev) => !prev) };
 }

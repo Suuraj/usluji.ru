@@ -1,0 +1,8 @@
+package: api
+output: api.gen.go
+generate:
+  models: true
+  gin-server: true
+  strict-server: false
+output-options:
+  skip-prune: true

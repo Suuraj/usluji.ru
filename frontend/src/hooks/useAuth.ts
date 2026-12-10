@@ -1,5 +1,5 @@
-import {useCallback, useState} from 'react';
-import {api} from '../api';
+import { useCallback, useState } from 'react';
+import { api } from '../api';
 
 interface AuthUser {
   id: string;
@@ -21,14 +21,14 @@ export function useAuth() {
         const userData: AuthUser = {
           id: data.user_id,
           name: tgData.first_name,
-          photo_url: tgData.photo_url || null
+          photo_url: tgData.photo_url || null,
         };
         localStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
         return true;
       }
     } catch (e) {
-      console.error("Auth error:", e);
+      console.error('Auth error:', e);
     }
     return false;
   }, []);
@@ -39,5 +39,5 @@ export function useAuth() {
     setUser(null);
   }, []);
 
-  return {user, handleAuth, handleLogout, isAuthenticated: !!user};
+  return { user, handleAuth, handleLogout, isAuthenticated: !!user };
 }

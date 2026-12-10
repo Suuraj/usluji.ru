@@ -2,21 +2,17 @@ package auth
 
 import (
 	"errors"
-	"log"
-	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtSecret = getSecret()
+type TokenService struct {
+	secret []byte
+}
 
-func getSecret() []byte {
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		log.Fatal("JWT_SECRET environment variable is not set")
-	}
-	return []byte(secret)
+func NewTokenService(secret []byte) *TokenService {
+	return &TokenService{secret: secret}
 }
 
 type Claims struct {
@@ -24,26 +20,24 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-func GenerateToken(userID string) (string, error) {
+func (s *TokenService) GenerateToken(userID string) (string, error) {
 	claims := &Claims{
-		UserID: userID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(240 * time.Hour)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			Issuer:    "usluji.ru",
-		},
+		UserID:    userID,
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(240 * time.Hour)),
+		IssuedAt:  jwt.NewNumericDate(time.Now()),
+		Issuer:    "usluji.ru",
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(jwtSecret)
+	return token.SignedString(s.secret)
 }
 
-func ValidateToken(tokenString string) (*Claims, error) {
+func (s *TokenService) ValidateToken(tokenString string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
-		return jwtSecret, nil
+		return s.secret, nil
 	})
 
 	if err != nil {

@@ -1,6 +1,12 @@
-import { YMaps, Map, Placemark, ZoomControl, GeolocationControl } from '@pbe/react-yandex-maps';
+import {
+  YMaps,
+  Map,
+  Placemark,
+  ZoomControl,
+  GeolocationControl,
+} from '@pbe/react-yandex-maps';
 import { useMemo } from 'react';
-import type { Order, Profile } from '../../types';
+import type { Order, Profile } from '../../api';
 
 interface MapPageProps {
   orders: Order[];
@@ -8,25 +14,22 @@ interface MapPageProps {
   searchQuery: string;
 }
 
-export const MapPage = ({
-  orders,
-  profiles,
-  searchQuery,
-}: MapPageProps) => {
-  // Дефолтцентр (Москва), если у пользователей нет координат
+export const MapPage = ({ orders, profiles, searchQuery }: MapPageProps) => {
   const center = [55.75, 37.61];
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.toLowerCase();
     return orders.filter(
-      (o) => o.location?.lat && o.location?.lng && o.title.toLowerCase().includes(q)
+      (o) =>
+        o.location?.lat && o.location?.lng && o.title.toLowerCase().includes(q),
     );
   }, [orders, searchQuery]);
 
   const filteredProfiles = useMemo(() => {
     const q = searchQuery.toLowerCase();
     return profiles.filter(
-      (p) => p.location?.lat && p.location?.lng && p.name.toLowerCase().includes(q)
+      (p) =>
+        p.location?.lat && p.location?.lng && p.name.toLowerCase().includes(q),
     );
   }, [profiles, searchQuery]);
 
@@ -42,7 +45,6 @@ export const MapPage = ({
           <ZoomControl options={{ position: { right: 10, top: 108 } }} />
           <GeolocationControl options={{ position: { right: 10, top: 10 } }} />
 
-          {/* Маркеры Заказов (Синие) */}
           {filteredOrders.map((order) => (
             <Placemark
               key={`order-${order.id}`}
@@ -64,7 +66,6 @@ export const MapPage = ({
             />
           ))}
 
-          {/* Маркеры Профилей (Оранжевые) */}
           {filteredProfiles.map((profile) => (
             <Placemark
               key={`profile-${profile.id}`}
