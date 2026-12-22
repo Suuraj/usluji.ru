@@ -72,8 +72,10 @@ func (e UpdateResponseStatusRequestStatus) Valid() bool {
 
 // AuthResponse defines model for AuthResponse.
 type AuthResponse struct {
-	Token  string             `json:"token"`
-	UserId openapi_types.UUID `json:"user_id"`
+	Name     string             `json:"name"`
+	PhotoUrl *string            `json:"photo_url,omitempty"`
+	Token    string             `json:"token"`
+	UserId   openapi_types.UUID `json:"user_id"`
 }
 
 // CreateOrderRequest defines model for CreateOrderRequest.
@@ -151,15 +153,18 @@ type ResponseStatus string
 // ResponseType defines model for Response.Type.
 type ResponseType string
 
+// SavedOrderIds defines model for SavedOrderIds.
+type SavedOrderIds = []openapi_types.UUID
+
 // TelegramAuthRequest defines model for TelegramAuthRequest.
 type TelegramAuthRequest struct {
-	AuthDate  int64   `json:"auth_date"`
-	FirstName *string `json:"first_name,omitempty"`
-	Hash      string  `json:"hash"`
-	Id        int64   `json:"id"`
-	LastName  *string `json:"last_name,omitempty"`
-	PhotoUrl  *string `json:"photo_url,omitempty"`
-	Username  *string `json:"username,omitempty"`
+	IdToken string `json:"id_token"`
+}
+
+// TelegramLogin defines model for TelegramLogin.
+type TelegramLogin struct {
+	ClientId string `json:"client_id"`
+	Nonce    string `json:"nonce"`
 }
 
 // UpdateProfileRequest defines model for UpdateProfileRequest.
@@ -213,16 +218,35 @@ type Unauthorized = Error
 
 // GetOrdersParams defines parameters for GetOrders.
 type GetOrdersParams struct {
-	Lat    *float64 `form:"lat,omitempty" json:"lat,omitempty"`
-	Lng    *float64 `form:"lng,omitempty" json:"lng,omitempty"`
+	Lat      *float64 `form:"lat,omitempty" json:"lat,omitempty"`
+	Lng      *float64 `form:"lng,omitempty" json:"lng,omitempty"`
+	Q        *string  `form:"q,omitempty" json:"q,omitempty"`
+	Category *string  `form:"category,omitempty" json:"category,omitempty"`
+
+	// Min Minimum order price or profile rating
+	Min *float64 `form:"min,omitempty" json:"min,omitempty"`
+
+	// Sort distance, date or price_asc/price_desc for orders, distance or rating for profiles
+	Sort   *string  `form:"sort,omitempty" json:"sort,omitempty"`
 	Radius *float64 `form:"radius,omitempty" json:"radius,omitempty"`
 	Page   *int     `form:"page,omitempty" json:"page,omitempty"`
 }
 
+// LookupOrdersJSONBody defines body for LookupOrders for application/json ContentType.
+type LookupOrdersJSONBody = []openapi_types.UUID
+
 // GetProfilesParams defines parameters for GetProfiles.
 type GetProfilesParams struct {
-	Lat    *float64 `form:"lat,omitempty" json:"lat,omitempty"`
-	Lng    *float64 `form:"lng,omitempty" json:"lng,omitempty"`
+	Lat      *float64 `form:"lat,omitempty" json:"lat,omitempty"`
+	Lng      *float64 `form:"lng,omitempty" json:"lng,omitempty"`
+	Q        *string  `form:"q,omitempty" json:"q,omitempty"`
+	Category *string  `form:"category,omitempty" json:"category,omitempty"`
+
+	// Min Minimum order price or profile rating
+	Min *float64 `form:"min,omitempty" json:"min,omitempty"`
+
+	// Sort distance, date or price_asc/price_desc for orders, distance or rating for profiles
+	Sort   *string  `form:"sort,omitempty" json:"sort,omitempty"`
 	Radius *float64 `form:"radius,omitempty" json:"radius,omitempty"`
 	Page   *int     `form:"page,omitempty" json:"page,omitempty"`
 }
@@ -232,11 +256,22 @@ type GetProfileParams struct {
 	HideOrders *bool `form:"hide_orders,omitempty" json:"hide_orders,omitempty"`
 }
 
+// GetUserOrdersParams defines parameters for GetUserOrders.
+type GetUserOrdersParams struct {
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+}
+
 // AuthenticateTelegramJSONRequestBody defines body for AuthenticateTelegram for application/json ContentType.
 type AuthenticateTelegramJSONRequestBody = TelegramAuthRequest
 
+// SaveOrdersJSONRequestBody defines body for SaveOrders for application/json ContentType.
+type SaveOrdersJSONRequestBody = SavedOrderIds
+
 // CreateOrderJSONRequestBody defines body for CreateOrder for application/json ContentType.
 type CreateOrderJSONRequestBody = CreateOrderRequest
+
+// LookupOrdersJSONRequestBody defines body for LookupOrders for application/json ContentType.
+type LookupOrdersJSONRequestBody = LookupOrdersJSONBody
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = UpdateProfileRequest
@@ -249,21 +284,36 @@ type UpdateResponseStatusJSONRequestBody = UpdateResponseStatusRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// AuthenticateTelegram Authenticate with Telegram Login Widget
+	// AuthenticateTelegram Authenticate with a Telegram ID token
 	// (POST /auth)
 	AuthenticateTelegram(c *gin.Context)
+
+	// (GET /auth/telegram)
+	StartTelegramLogin(c *gin.Context)
 	// GetMyOffers List offers received by the current user
 	// (GET /my/offers)
 	GetMyOffers(c *gin.Context)
 	// GetMyResponses List applications sent by the current user
 	// (GET /my/responses)
 	GetMyResponses(c *gin.Context)
+
+	// (GET /my/saved-orders)
+	GetSavedOrders(c *gin.Context)
+	// SaveOrders Add existing orders without replacing earlier bookmarks
+	// (POST /my/saved-orders)
+	SaveOrders(c *gin.Context)
+
+	// (DELETE /my/saved-orders/{id})
+	RemoveSavedOrder(c *gin.Context, id openapi_types.UUID)
 	// GetOrders List orders near location
 	// (GET /orders)
 	GetOrders(c *gin.Context, params GetOrdersParams)
 	// CreateOrder Create a new order
 	// (POST /orders)
 	CreateOrder(c *gin.Context)
+	// LookupOrders Public order cards in request order, skipping missing IDs
+	// (POST /orders/lookup)
+	LookupOrders(c *gin.Context)
 	// GetOrder Get order by ID
 	// (GET /orders/{id})
 	GetOrder(c *gin.Context, id openapi_types.UUID)
@@ -285,6 +335,12 @@ type ServerInterface interface {
 	// OfferToUser Offer an order to a user
 	// (POST /profiles/{id}/offer)
 	OfferToUser(c *gin.Context, id openapi_types.UUID)
+	// GetUserOrders List orders created by a user
+	// (GET /profiles/{id}/orders)
+	GetUserOrders(c *gin.Context, id openapi_types.UUID, params GetUserOrdersParams)
+	// DeleteResponse Delete an application submitted by the current user
+	// (DELETE /responses/{id})
+	DeleteResponse(c *gin.Context, id openapi_types.UUID)
 	// UpdateResponseStatus Accept or reject a response
 	// (PATCH /responses/{id}/status)
 	UpdateResponseStatus(c *gin.Context, id openapi_types.UUID)
@@ -310,6 +366,19 @@ func (siw *ServerInterfaceWrapper) AuthenticateTelegram(c *gin.Context) {
 	}
 
 	siw.Handler.AuthenticateTelegram(c)
+}
+
+// StartTelegramLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartTelegramLogin(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.StartTelegramLogin(c)
 }
 
 // GetMyOffers operation middleware
@@ -338,6 +407,57 @@ func (siw *ServerInterfaceWrapper) GetMyResponses(c *gin.Context) {
 	siw.Handler.GetMyResponses(c)
 }
 
+// GetSavedOrders operation middleware
+func (siw *ServerInterfaceWrapper) GetSavedOrders(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetSavedOrders(c)
+}
+
+// SaveOrders operation middleware
+func (siw *ServerInterfaceWrapper) SaveOrders(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SaveOrders(c)
+}
+
+// RemoveSavedOrder operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSavedOrder(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RemoveSavedOrder(c, id)
+}
+
 // GetOrders operation middleware
 func (siw *ServerInterfaceWrapper) GetOrders(c *gin.Context) {
 
@@ -360,6 +480,38 @@ func (siw *ServerInterfaceWrapper) GetOrders(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "lng", c.Request.URL.Query(), &params.Lng, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter lng: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", c.Request.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter q: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", c.Request.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter category: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "min" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "min", c.Request.URL.Query(), &params.Min, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter min: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", c.Request.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter sort: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -400,6 +552,19 @@ func (siw *ServerInterfaceWrapper) CreateOrder(c *gin.Context) {
 	}
 
 	siw.Handler.CreateOrder(c)
+}
+
+// LookupOrders operation middleware
+func (siw *ServerInterfaceWrapper) LookupOrders(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LookupOrders(c)
 }
 
 // GetOrder operation middleware
@@ -515,6 +680,38 @@ func (siw *ServerInterfaceWrapper) GetProfiles(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", c.Request.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter q: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", c.Request.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter category: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "min" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "min", c.Request.URL.Query(), &params.Min, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter min: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", c.Request.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter sort: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "radius" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "radius", c.Request.URL.Query(), &params.Radius, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
@@ -602,6 +799,67 @@ func (siw *ServerInterfaceWrapper) OfferToUser(c *gin.Context) {
 	siw.Handler.OfferToUser(c, id)
 }
 
+// GetUserOrders operation middleware
+func (siw *ServerInterfaceWrapper) GetUserOrders(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUserOrdersParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", c.Request.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetUserOrders(c, id, params)
+}
+
+// DeleteResponse operation middleware
+func (siw *ServerInterfaceWrapper) DeleteResponse(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteResponse(c, id)
+}
+
 // UpdateResponseStatus operation middleware
 func (siw *ServerInterfaceWrapper) UpdateResponseStatus(c *gin.Context) {
 
@@ -654,7 +912,12 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 		ErrorHandler:       errorHandler,
 	}
 
+	router.GET(options.BaseURL+"/my/saved-orders", wrapper.GetSavedOrders)
+	router.POST(options.BaseURL+"/my/saved-orders", wrapper.SaveOrders)
+	router.DELETE(options.BaseURL+"/my/saved-orders/:id", wrapper.RemoveSavedOrder)
+	router.GET(options.BaseURL+"/auth/telegram", wrapper.StartTelegramLogin)
 	router.POST(options.BaseURL+"/auth", wrapper.AuthenticateTelegram)
+	router.POST(options.BaseURL+"/orders/lookup", wrapper.LookupOrders)
 	router.GET(options.BaseURL+"/orders", wrapper.GetOrders)
 	router.POST(options.BaseURL+"/orders", wrapper.CreateOrder)
 	router.GET(options.BaseURL+"/orders/:id", wrapper.GetOrder)
@@ -663,8 +926,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.PUT(options.BaseURL+"/profile", wrapper.UpdateProfile)
 	router.GET(options.BaseURL+"/profiles", wrapper.GetProfiles)
 	router.GET(options.BaseURL+"/profiles/:id", wrapper.GetProfile)
+	router.GET(options.BaseURL+"/profiles/:id/orders", wrapper.GetUserOrders)
 	router.POST(options.BaseURL+"/profiles/:id/offer", wrapper.OfferToUser)
 	router.GET(options.BaseURL+"/my/offers", wrapper.GetMyOffers)
 	router.GET(options.BaseURL+"/my/responses", wrapper.GetMyResponses)
 	router.PATCH(options.BaseURL+"/responses/:id/status", wrapper.UpdateResponseStatus)
+	router.DELETE(options.BaseURL+"/responses/:id", wrapper.DeleteResponse)
 }

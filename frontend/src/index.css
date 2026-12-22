@@ -1,11 +1,116 @@
+@import '@fontsource-variable/onest';
 @import 'tailwindcss';
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
+  --background: #f6f7fa;
+  --surface: #fff;
+  --surface-elevated: #fff;
+  --surface-muted: #eef1f6;
+  --foreground: #181c29;
+  --muted-foreground: #626c80;
+  --border: #e4e7ef;
+  --primary: #3659ed;
+  --primary-foreground: #fff;
+  --accent-soft: #eaf0ff;
+  --ring: #4465f5;
+  --danger: #c13040;
+  --success: #087852;
+  --warning: #975812;
 }
 
 .dark {
   color-scheme: dark;
+  --background: #12151c;
+  --surface: #1b202b;
+  --surface-elevated: #202632;
+  --surface-muted: #2a3241;
+  --foreground: #f3f5ff;
+  --muted-foreground: #abb5ca;
+  --border: #343c4c;
+  --primary: #9ab3ff;
+  --primary-foreground: #0c193e;
+  --accent-soft: #273967;
+  --ring: #9ab3ff;
+  --danger: #ff8994;
+  --success: #68ddb3;
+  --warning: #ffce76;
+}
+
+@theme {
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 2px 6px rgb(22 32 65 / 3%);
+  --shadow-float: 0 12px 40px rgb(22 32 65 / 10%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+    scroll-padding-bottom: 5rem;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  button:enabled,
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: #ffe479;
+    color: #141622;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility page-width {
+  width: min(1200px, 100% - clamp(2rem, 8vw, 8rem));
+  margin-inline: auto;
 }

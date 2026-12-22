@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"usluji/internal/api"
+	"usluji/internal/catalog"
 	"usluji/internal/repository"
 
 	"github.com/gin-gonic/gin"
@@ -46,7 +47,7 @@ func (s *Server) GetProfiles(c *gin.Context, params api.GetProfilesParams) {
 		page = *params.Page
 	}
 
-	profiles, err := s.Profiles.ListProfiles(c.Request.Context(), lat, lng, radius, page)
+	profiles, err := s.Profiles.ListProfiles(c.Request.Context(), lat, lng, radius, catalog.NewFilters(params.Q, params.Category, params.Sort, params.Min), page)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch profiles"})
 		return

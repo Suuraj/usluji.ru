@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"usluji/internal/api"
+	"usluji/internal/catalog"
 	"usluji/internal/repository"
 )
 
@@ -26,7 +27,7 @@ func (s *ProfileService) GetProfile(ctx context.Context, viewerID, profileID str
 
 	orders := make([]api.Order, 0)
 	if !hideOrders {
-		orders, err = s.orders.ListOrdersByUserID(ctx, profileID, 50)
+		orders, err = s.orders.ListOrdersByUserID(ctx, profileID, 20, 0)
 		if err != nil {
 			return api.ProfileDetailResponse{}, err
 		}
@@ -35,10 +36,10 @@ func (s *ProfileService) GetProfile(ctx context.Context, viewerID, profileID str
 	return api.ProfileDetailResponse{Profile: u, Orders: orders}, nil
 }
 
-func (s *ProfileService) ListProfiles(ctx context.Context, lat, lng, radius float64, page int) ([]api.User, error) {
+func (s *ProfileService) ListProfiles(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, page int) ([]api.User, error) {
 	limit := 20
 	offset := (page - 1) * limit
-	return s.users.ListProfiles(ctx, lat, lng, radius, limit, offset)
+	return s.users.ListProfiles(ctx, lat, lng, radius, filters, limit, offset)
 }
 
 func (s *ProfileService) UpdateProfile(ctx context.Context, userID string, req api.UpdateProfileRequest) error {

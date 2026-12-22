@@ -18,11 +18,11 @@ func NewResponseService(responses repository.ResponseRepository, orders reposito
 	}
 }
 
-func (s *ResponseService) RespondToOrder(ctx context.Context, orderID, userID string) error {
-	return s.responses.CreateApply(ctx, orderID, userID)
+func (s *ResponseService) CreateApply(ctx context.Context, orderID, userID string) error {
+	return s.responses.CreateResponse(ctx, orderID, userID, "apply")
 }
 
-func (s *ResponseService) OfferToUser(ctx context.Context, fromUserID, toUserID, orderID string) error {
+func (s *ResponseService) CreateOffer(ctx context.Context, fromUserID, toUserID, orderID string) error {
 	exists, err := s.orders.ExistsByIDAndUserID(ctx, orderID, fromUserID)
 	if err != nil {
 		return err
@@ -31,7 +31,21 @@ func (s *ResponseService) OfferToUser(ctx context.Context, fromUserID, toUserID,
 		return ErrForbidden
 	}
 
-	return s.responses.CreateOffer(ctx, orderID, toUserID)
+	return s.responses.CreateResponse(ctx, orderID, toUserID, "offer")
+}
+
+func (s *ResponseService) UpdateStatus(ctx context.Context, responseID, userID string, status api.UpdateResponseStatusRequestStatus) error {
+	switch status {
+	case api.UpdateResponseStatusRequestStatusAccepted, api.UpdateResponseStatusRequestStatusRejected:
+	default:
+		return ErrInvalidStatus
+	}
+
+	return s.responses.UpdateStatus(ctx, responseID, userID, status)
+}
+
+func (s *ResponseService) DeleteResponse(ctx context.Context, responseID, userID string) error {
+	return s.responses.DeleteResponse(ctx, responseID, userID)
 }
 
 func (s *ResponseService) ListMyOffers(ctx context.Context, userID string) ([]api.Response, error) {
@@ -39,15 +53,7 @@ func (s *ResponseService) ListMyOffers(ctx context.Context, userID string) ([]ap
 	if err != nil {
 		return nil, err
 	}
-	return EnforceResponsePrivacy(userID, responses), nil
-}
-
-func (s *ResponseService) ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error) {
-	responses, err := s.responses.ListOrderResponses(ctx, ownerID, orderID)
-	if err != nil {
-		return nil, err
-	}
-	return EnforceResponsePrivacy(ownerID, responses), nil
+	return visibleContacts(responses, userID), nil
 }
 
 func (s *ResponseService) ListMyResponses(ctx context.Context, userID string) ([]api.Response, error) {
@@ -55,20 +61,18 @@ func (s *ResponseService) ListMyResponses(ctx context.Context, userID string) ([
 	if err != nil {
 		return nil, err
 	}
-	return EnforceResponsePrivacy(userID, responses), nil
+	return visibleContacts(responses, userID), nil
 }
 
-func (s *ResponseService) UpdateStatus(ctx context.Context, responseID, ownerID string, status api.UpdateResponseStatusRequestStatus) error {
-	switch status {
-	case api.UpdateResponseStatusRequestStatusAccepted, api.UpdateResponseStatusRequestStatusRejected:
-	default:
-		return ErrInvalidStatus
+func (s *ResponseService) ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error) {
+	responses, err := s.responses.ListOrderResponses(ctx, ownerID, orderID)
+	if err != nil {
+		return nil, err
 	}
-
-	return s.responses.UpdateStatus(ctx, responseID, ownerID, status)
+	return visibleContacts(responses, ownerID), nil
 }
 
-func EnforceResponsePrivacy(viewerID string, responses []api.Response) []api.Response {
+func visibleContacts(responses []api.Response, viewerID string) []api.Response {
 	for i := range responses {
 		if responses[i].Status != api.ResponseStatusAccepted && responses[i].UserId.String() != viewerID {
 			responses[i].TgUsername = nil

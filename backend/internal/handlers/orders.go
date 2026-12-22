@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"usluji/internal/api"
+	"usluji/internal/catalog"
 	"usluji/internal/repository"
 
 	"github.com/gin-gonic/gin"
@@ -29,10 +30,11 @@ func (s *Server) CreateOrder(c *gin.Context) {
 }
 
 func (s *Server) GetOrder(c *gin.Context, id openapi_types.UUID) {
-	userID := c.MustGet("userID").(string)
+	userID, _ := c.Get("userID")
+	viewerID, _ := userID.(string)
 	orderID := id.String()
 
-	o, err := s.Orders.GetOrderByID(c.Request.Context(), userID, orderID)
+	o, err := s.Orders.GetOrderByID(c.Request.Context(), viewerID, orderID)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
@@ -63,11 +65,41 @@ func (s *Server) GetOrders(c *gin.Context, params api.GetOrdersParams) {
 		page = *params.Page
 	}
 
-	orders, err := s.Orders.ListOrders(c.Request.Context(), lat, lng, radius, page)
+	orders, err := s.Orders.ListOrders(c.Request.Context(), lat, lng, radius, catalog.NewFilters(params.Q, params.Category, params.Sort, params.Min), page)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch orders"})
 		return
 	}
 
 	c.JSON(http.StatusOK, orders)
+}
+
+func (s *Server) GetUserOrders(c *gin.Context, userID openapi_types.UUID, params api.GetUserOrdersParams) {
+	page := 1
+	if params.Page != nil {
+		page = *params.Page
+	}
+
+	orders, err := s.Orders.ListOrdersByUserID(c.Request.Context(), userID.String(), page)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch orders"})
+		return
+	}
+
+	c.JSON(http.StatusOK, orders)
+}
+
+func (s *Server) LookupOrders(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2048)
+	var ids api.LookupOrdersJSONRequestBody
+	if err := c.ShouldBindJSON(&ids); err != nil || len(ids) == 0 || len(ids) > 20 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Expected 1 to 20 order IDs"})
+		return
+	}
+	cards, err := s.Orders.LookupOrders(c.Request.Context(), ids)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load order cards"})
+		return
+	}
+	c.JSON(http.StatusOK, cards)
 }

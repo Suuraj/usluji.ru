@@ -4,16 +4,19 @@ import (
 	"context"
 	"errors"
 	"usluji/internal/api"
+	"usluji/internal/catalog"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type OrderRepository interface {
+	LookupOrders(ctx context.Context, ids []uuid.UUID) ([]api.Order, error)
 	CreateOrder(ctx context.Context, userID string, req api.CreateOrderRequest) (string, error)
 	GetOrderByID(ctx context.Context, viewerID, orderID string) (api.Order, error)
-	ListOrders(ctx context.Context, lat, lng, radius float64, limit, offset int) ([]api.Order, error)
-	ListOrdersByUserID(ctx context.Context, userID string, limit int) ([]api.Order, error)
+	ListOrders(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, limit, offset int) ([]api.Order, error)
+	ListOrdersByUserID(ctx context.Context, userID string, limit, offset int) ([]api.Order, error)
 	ExistsByIDAndUserID(ctx context.Context, orderID, userID string) (bool, error)
 }
 
@@ -58,7 +61,11 @@ func (r *PostgresOrderRepository) GetOrderByID(ctx context.Context, viewerID, or
 
 	var o api.Order
 	var lat, lng *float64
-	err := r.db.QueryRow(ctx, query, viewerID, orderID).Scan(
+	var viewer *string
+	if viewerID != "" {
+		viewer = &viewerID
+	}
+	err := r.db.QueryRow(ctx, query, viewer, orderID).Scan(
 		&o.Id, &o.UserId, &o.UserName, &o.UserRating, &o.PhotoUrl, &o.Title, &o.Description, &o.Price, &o.Address,
 		&lat, &lng, &o.CreatedAt, &o.TgUsername,
 	)
@@ -76,7 +83,7 @@ func (r *PostgresOrderRepository) GetOrderByID(ctx context.Context, viewerID, or
 	return o, nil
 }
 
-func (r *PostgresOrderRepository) ListOrders(ctx context.Context, lat, lng, radius float64, limit, offset int) ([]api.Order, error) {
+func (r *PostgresOrderRepository) ListOrders(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, limit, offset int) ([]api.Order, error) {
 	const query = `
 		SELECT
 			o.id, o.user_id, u.name, u.rating, u.photo_url, o.title, o.description, o.price, o.address,
@@ -84,11 +91,20 @@ func (r *PostgresOrderRepository) ListOrders(ctx context.Context, lat, lng, radi
 			ST_Distance(o.location, ST_MakePoint($1, $2)::geography)
 		FROM orders o
 		JOIN users u ON o.user_id = u.id
-		WHERE o.location IS NULL OR ST_DWithin(o.location, ST_MakePoint($1, $2)::geography, $3)
-		ORDER BY o.created_at DESC
+		CROSS JOIN LATERAL (SELECT lower(concat_ws(' ', o.title, o.description)) AS activity) AS category_source
+		WHERE (o.location IS NULL OR ST_DWithin(o.location, ST_MakePoint($1, $2)::geography, $3))
+			AND ($6::text = '' OR EXISTS (
+				SELECT FROM unnest(ARRAY[o.title, o.description, o.address]) AS field
+				WHERE strpos(lower(field), lower($6)) > 0
+			))
+			AND ($7::float8 = 0 OR o.price >= $7)` + categoryFilter + `
+		ORDER BY CASE WHEN $10::text = 'distance' THEN ST_Distance(o.location, ST_MakePoint($1, $2)::geography) END NULLS LAST,
+			CASE WHEN $10 = 'price_asc' THEN o.price END ASC NULLS LAST,
+			CASE WHEN $10 = 'price_desc' THEN o.price END DESC NULLS LAST,
+			o.created_at DESC, o.id
 		LIMIT $4 OFFSET $5`
 
-	rows, err := r.db.Query(ctx, query, lng, lat, radius, limit, offset)
+	rows, err := r.db.Query(ctx, query, lng, lat, radius, limit, offset, filters.Search, filters.Minimum, filters.Category, catalog.Patterns, filters.Sort)
 	if err != nil {
 		return nil, err
 	}
@@ -116,13 +132,30 @@ func (r *PostgresOrderRepository) ListOrders(ctx context.Context, lat, lng, radi
 	return orders, nil
 }
 
-func (r *PostgresOrderRepository) ListOrdersByUserID(ctx context.Context, userID string, limit int) ([]api.Order, error) {
-	const query = `
-		SELECT id, title, price, created_at
-		FROM orders WHERE user_id = $1
-		ORDER BY created_at DESC LIMIT $2`
+const cardQuery = `
+		SELECT o.id, o.user_id, u.name, u.rating, u.photo_url,
+		o.title, o.description, o.price, o.address, o.created_at
+		FROM orders o
+		JOIN users u ON u.id = o.user_id`
 
-	rows, err := r.db.Query(ctx, query, userID, limit)
+func (r *PostgresOrderRepository) LookupOrders(ctx context.Context, ids []uuid.UUID) ([]api.Order, error) {
+	const query = cardQuery + `
+		JOIN unnest($1::uuid[]) WITH ORDINALITY AS wanted(id, position) ON wanted.id = o.id
+		ORDER BY wanted.position`
+	return r.orderCards(ctx, query, ids)
+}
+
+func (r *PostgresOrderRepository) ListOrdersByUserID(ctx context.Context, userID string, limit, offset int) ([]api.Order, error) {
+	const query = cardQuery + `
+		WHERE o.user_id = $1
+		ORDER BY o.created_at DESC
+		LIMIT $2 OFFSET $3`
+
+	return r.orderCards(ctx, query, userID, limit, offset)
+}
+
+func (r *PostgresOrderRepository) orderCards(ctx context.Context, query string, args ...any) ([]api.Order, error) {
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +164,8 @@ func (r *PostgresOrderRepository) ListOrdersByUserID(ctx context.Context, userID
 	orders := make([]api.Order, 0)
 	for rows.Next() {
 		var o api.Order
-		if err := rows.Scan(&o.Id, &o.Title, &o.Price, &o.CreatedAt); err != nil {
+		if err := rows.Scan(&o.Id, &o.UserId, &o.UserName, &o.UserRating, &o.PhotoUrl,
+			&o.Title, &o.Description, &o.Price, &o.Address, &o.CreatedAt); err != nil {
 			return nil, err
 		}
 		orders = append(orders, o)

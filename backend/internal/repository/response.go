@@ -8,12 +8,12 @@ import (
 )
 
 type ResponseRepository interface {
-	CreateApply(ctx context.Context, orderID, userID string) error
-	CreateOffer(ctx context.Context, orderID, toUserID string) error
-	ListMyOffers(ctx context.Context, userID string) ([]api.Response, error)
-	ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error)
-	ListMyResponses(ctx context.Context, userID string) ([]api.Response, error)
+	CreateResponse(ctx context.Context, orderID, userID, responseType string) error
 	UpdateStatus(ctx context.Context, responseID, ownerID string, status api.UpdateResponseStatusRequestStatus) error
+	DeleteResponse(ctx context.Context, responseID, userID string) error
+	ListMyOffers(ctx context.Context, userID string) ([]api.Response, error)
+	ListMyResponses(ctx context.Context, userID string) ([]api.Response, error)
+	ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error)
 }
 
 type PostgresResponseRepository struct {
@@ -24,24 +24,50 @@ func NewPostgresResponseRepository(db *pgxpool.Pool) *PostgresResponseRepository
 	return &PostgresResponseRepository{db: db}
 }
 
-func (r *PostgresResponseRepository) CreateApply(ctx context.Context, orderID, userID string) error {
+func (r *PostgresResponseRepository) CreateResponse(ctx context.Context, orderID, userID, responseType string) error {
 	const query = `
 		INSERT INTO responses (order_id, user_id, type)
-		VALUES ($1, $2, 'apply')
+		VALUES ($1, $2, $3)
 		ON CONFLICT (order_id, user_id) DO NOTHING`
 
-	_, err := r.db.Exec(ctx, query, orderID, userID)
+	_, err := r.db.Exec(ctx, query, orderID, userID, responseType)
 	return err
 }
 
-func (r *PostgresResponseRepository) CreateOffer(ctx context.Context, orderID, toUserID string) error {
+func (r *PostgresResponseRepository) UpdateStatus(ctx context.Context, responseID, userID string, status api.UpdateResponseStatusRequestStatus) error {
 	const query = `
-		INSERT INTO responses (order_id, user_id, type)
-		VALUES ($1, $2, 'offer')
-		ON CONFLICT (order_id, user_id) DO NOTHING`
+		UPDATE responses r
+		SET status = $1
+		FROM orders o
+		WHERE r.id = $2 AND (r.type = 'offer' AND r.user_id = $3
+		OR r.order_id = o.id AND r.type = 'apply' AND o.user_id = $3)`
 
-	_, err := r.db.Exec(ctx, query, orderID, toUserID)
-	return err
+	tag, err := r.db.Exec(ctx, query, status, responseID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *PostgresResponseRepository) DeleteResponse(ctx context.Context, responseID, userID string) error {
+	const query = `
+		DELETE FROM responses r
+		USING orders o
+		WHERE r.id = $1 AND r.status != 'accepted'
+		AND (r.type = 'apply' AND r.user_id = $2
+		OR r.order_id = o.id AND r.type = 'offer' AND o.user_id = $2)`
+
+	tag, err := r.db.Exec(ctx, query, responseID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (r *PostgresResponseRepository) ListMyOffers(ctx context.Context, userID string) ([]api.Response, error) {
@@ -59,20 +85,6 @@ func (r *PostgresResponseRepository) ListMyOffers(ctx context.Context, userID st
 	return r.fetchResponses(ctx, query, userID)
 }
 
-func (r *PostgresResponseRepository) ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error) {
-	const query = `
-		SELECT
-			r.id, r.order_id, o.title, r.user_id, u.name, u.rating, u.photo_url,
-			u.tg_username, r.status, r.created_at
-		FROM responses r
-		JOIN orders o ON r.order_id = o.id
-		JOIN users u ON r.user_id = u.id
-		WHERE o.user_id = $1 AND r.order_id = $2 AND r.type = 'apply'
-		ORDER BY r.created_at DESC`
-
-	return r.fetchResponses(ctx, query, ownerID, orderID)
-}
-
 func (r *PostgresResponseRepository) ListMyResponses(ctx context.Context, userID string) ([]api.Response, error) {
 	const query = `
 		SELECT
@@ -88,21 +100,18 @@ func (r *PostgresResponseRepository) ListMyResponses(ctx context.Context, userID
 	return r.fetchResponses(ctx, query, userID)
 }
 
-func (r *PostgresResponseRepository) UpdateStatus(ctx context.Context, responseID, ownerID string, status api.UpdateResponseStatusRequestStatus) error {
+func (r *PostgresResponseRepository) ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error) {
 	const query = `
-		UPDATE responses r
-		SET status = $1
-		FROM orders o
-		WHERE r.id = $2 AND r.order_id = o.id AND o.user_id = $3`
+		SELECT
+			r.id, r.order_id, o.title, r.user_id, u.name, u.rating, u.photo_url,
+			u.tg_username, r.status, r.created_at
+		FROM responses r
+		JOIN orders o ON r.order_id = o.id
+		JOIN users u ON r.user_id = u.id
+		WHERE o.user_id = $1 AND r.order_id = $2 AND r.type = 'apply'
+		ORDER BY r.created_at DESC`
 
-	tag, err := r.db.Exec(ctx, query, status, responseID, ownerID)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return r.fetchResponses(ctx, query, ownerID, orderID)
 }
 
 func (r *PostgresResponseRepository) fetchResponses(ctx context.Context, query string, args ...any) ([]api.Response, error) {

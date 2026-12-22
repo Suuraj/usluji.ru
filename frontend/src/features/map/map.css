@@ -1,0 +1,155 @@
+.leaflet-container.map-canvas {
+  background-color: var(--surface-muted);
+  background-image: radial-gradient(
+    var(--muted-foreground) 0.6px,
+    transparent 0.6px
+  );
+  background-size: 20px 20px;
+  font-family: inherit;
+}
+
+.leaflet-container.map-canvas .leaflet-top .leaflet-control {
+  margin-top: 12px;
+}
+
+.leaflet-container.map-canvas .leaflet-right .leaflet-control {
+  margin-right: 12px;
+}
+
+.leaflet-container.map-canvas .leaflet-bar,
+.leaflet-container.map-canvas .map-locate-control {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 14%);
+}
+
+.leaflet-container.map-canvas .leaflet-control-zoom a,
+.leaflet-container.map-canvas .map-locate-control {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.leaflet-container.map-canvas .leaflet-control-zoom a:first-child {
+  border-bottom-color: var(--border);
+}
+
+.leaflet-container.map-canvas .leaflet-control-zoom a.leaflet-disabled {
+  color: var(--muted-foreground);
+}
+
+.leaflet-container.map-canvas .leaflet-control-zoom a:hover,
+.leaflet-container.map-canvas .map-locate-control:hover {
+  background: var(--surface-muted);
+  color: var(--primary);
+}
+
+.leaflet-container.map-canvas .leaflet-control-zoom a:focus-visible,
+.leaflet-container.map-canvas .map-locate-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+
+.leaflet-container.map-canvas .map-locate-control {
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.map-locate-control svg {
+  width: 18px;
+  height: 18px;
+}
+
+.leaflet-container.map-canvas .leaflet-control-attribution {
+  padding-inline: 8px;
+  border-radius: 8px 0 0;
+  background: var(--surface);
+  color: var(--muted-foreground);
+}
+
+.leaflet-container.map-canvas .leaflet-control-attribution a {
+  color: var(--primary);
+}
+
+.map-canvas .leaflet-tile-pane {
+  filter: saturate(0.7);
+}
+
+.dark .map-canvas .leaflet-tile-pane {
+  filter: brightness(0.82) invert(1) hue-rotate(180deg) saturate(0.72)
+    contrast(0.9);
+}
+
+.map-canvas--picker {
+  cursor: crosshair;
+}
+
+.map-marker-wrapper {
+  background: transparent;
+}
+
+.map-marker {
+  --marker-background: var(--primary);
+  --marker-foreground: var(--primary-foreground);
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  font-weight: 700;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 12px;
+  background: var(--marker-background);
+  color: var(--marker-foreground);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 35%);
+}
+
+.map-marker--profile {
+  --marker-background: #fef3c6;
+  --marker-foreground: #432004;
+}
+
+.dark .map-marker--profile {
+  --marker-background: #ffd230;
+}
+
+.map-marker svg {
+  width: 16px;
+  height: 16px;
+}
+
+.map-marker.is-selected,
+.map-marker-wrapper:hover .map-marker,
+.map-marker-wrapper:focus-visible .map-marker {
+  outline: 2px solid var(--marker-background);
+  outline-offset: 2px;
+}
+
+.map-marker-wrapper:focus-visible {
+  outline: 0;
+}
+
+.map-picker-pin {
+  fill: var(--primary);
+  stroke: var(--surface);
+}
+
+.map-picker-target {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 405;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 1px solid var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--surface);
+}

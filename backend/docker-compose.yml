@@ -18,8 +18,10 @@ services:
     ports:
       - "8080:8080"
     environment:
+      - BOT_TOKEN=${BOT_TOKEN:-}
+      - TELEGRAM_CLIENT_ID=${TELEGRAM_CLIENT_ID:-}
+      - CORS_ORIGINS=${CORS_ORIGINS}
       - DATABASE_URL=${DATABASE_URL}
-      - BOT_TOKEN=${BOT_TOKEN}
       - JWT_SECRET=${JWT_SECRET}
       - PORT=8080
     restart: always

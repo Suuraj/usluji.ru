@@ -15,12 +15,27 @@ func (s *Server) RespondToOrder(c *gin.Context, id openapi_types.UUID) {
 	userID := c.MustGet("userID").(string)
 	orderID := id.String()
 
-	if err := s.Responses.RespondToOrder(c.Request.Context(), orderID, userID); err != nil {
+	if err := s.Responses.CreateApply(c.Request.Context(), orderID, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to respond"})
 		return
 	}
 
 	c.Status(http.StatusCreated)
+}
+
+func (s *Server) DeleteResponse(c *gin.Context, id openapi_types.UUID) {
+	userID := c.MustGet("userID").(string)
+
+	if err := s.Responses.DeleteResponse(c.Request.Context(), id.String(), userID); err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Response not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Delete failed"})
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (s *Server) OfferToUser(c *gin.Context, id openapi_types.UUID) {
@@ -33,7 +48,7 @@ func (s *Server) OfferToUser(c *gin.Context, id openapi_types.UUID) {
 		return
 	}
 
-	if err := s.Responses.OfferToUser(c.Request.Context(), userID, toUserID, req.OrderId.String()); err != nil {
+	if err := s.Responses.CreateOffer(c.Request.Context(), userID, toUserID, req.OrderId.String()); err != nil {
 		if errors.Is(err, service.ErrForbidden) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
 			return
@@ -43,43 +58,6 @@ func (s *Server) OfferToUser(c *gin.Context, id openapi_types.UUID) {
 	}
 
 	c.Status(http.StatusCreated)
-}
-
-func (s *Server) GetMyOffers(c *gin.Context) {
-	userID := c.MustGet("userID").(string)
-
-	responses, err := s.Responses.ListMyOffers(c.Request.Context(), userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
-		return
-	}
-
-	c.JSON(http.StatusOK, responses)
-}
-
-func (s *Server) GetOrderResponses(c *gin.Context, id openapi_types.UUID) {
-	userID := c.MustGet("userID").(string)
-	orderID := id.String()
-
-	responses, err := s.Responses.ListOrderResponses(c.Request.Context(), userID, orderID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
-		return
-	}
-
-	c.JSON(http.StatusOK, responses)
-}
-
-func (s *Server) GetMyResponses(c *gin.Context) {
-	userID := c.MustGet("userID").(string)
-
-	responses, err := s.Responses.ListMyResponses(c.Request.Context(), userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
-		return
-	}
-
-	c.JSON(http.StatusOK, responses)
 }
 
 func (s *Server) UpdateResponseStatus(c *gin.Context, id openapi_types.UUID) {
@@ -106,4 +84,41 @@ func (s *Server) UpdateResponseStatus(c *gin.Context, id openapi_types.UUID) {
 	}
 
 	c.Status(http.StatusOK)
+}
+
+func (s *Server) GetMyOffers(c *gin.Context) {
+	userID := c.MustGet("userID").(string)
+
+	responses, err := s.Responses.ListMyOffers(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses)
+}
+
+func (s *Server) GetMyResponses(c *gin.Context) {
+	userID := c.MustGet("userID").(string)
+
+	responses, err := s.Responses.ListMyResponses(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses)
+}
+
+func (s *Server) GetOrderResponses(c *gin.Context, id openapi_types.UUID) {
+	userID := c.MustGet("userID").(string)
+	orderID := id.String()
+
+	responses, err := s.Responses.ListOrderResponses(c.Request.Context(), userID, orderID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Query failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, responses)
 }

@@ -2,17 +2,10 @@ package service
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
-	"fmt"
-	"sort"
-	"strings"
 	"testing"
-	"time"
 	"usluji/internal/api"
-	"usluji/internal/auth"
+	"usluji/internal/catalog"
 
 	"github.com/google/uuid"
 )
@@ -30,11 +23,11 @@ func (m *mockOrderRepo) GetOrderByID(ctx context.Context, viewerID, orderID stri
 	return api.Order{}, nil
 }
 
-func (m *mockOrderRepo) ListOrders(ctx context.Context, lat, lng, radius float64, limit, offset int) ([]api.Order, error) {
+func (m *mockOrderRepo) ListOrders(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, limit, offset int) ([]api.Order, error) {
 	return nil, nil
 }
 
-func (m *mockOrderRepo) ListOrdersByUserID(ctx context.Context, userID string, limit int) ([]api.Order, error) {
+func (m *mockOrderRepo) ListOrdersByUserID(ctx context.Context, userID string, limit, offset int) ([]api.Order, error) {
 	return nil, nil
 }
 
@@ -48,14 +41,14 @@ type mockResponseRepo struct {
 	myResponses    []api.Response
 	createOfferErr error
 	updateErr      error
+	deleteErr      error
 }
 
-func (m *mockResponseRepo) CreateApply(ctx context.Context, orderID, userID string) error {
+func (m *mockResponseRepo) CreateResponse(ctx context.Context, orderID, userID, responseType string) error {
+	if responseType == "offer" {
+		return m.createOfferErr
+	}
 	return nil
-}
-
-func (m *mockResponseRepo) CreateOffer(ctx context.Context, orderID, toUserID string) error {
-	return m.createOfferErr
 }
 
 func (m *mockResponseRepo) ListMyOffers(ctx context.Context, userID string) ([]api.Response, error) {
@@ -74,11 +67,17 @@ func (m *mockResponseRepo) UpdateStatus(ctx context.Context, responseID, ownerID
 	return m.updateErr
 }
 
-type mockUserRepo struct {
-	upsertedUserID string
+func (m *mockResponseRepo) DeleteResponse(ctx context.Context, responseID, userID string) error {
+	return m.deleteErr
 }
 
-func (m *mockUserRepo) UpsertTelegramUser(ctx context.Context, tgID int64, name, username, photoURL string) (string, error) {
+type mockUserRepo struct {
+	upsertedUserID string
+	upsertedName   string
+}
+
+func (m *mockUserRepo) UpsertTelegramUser(ctx context.Context, tgID int64, name string, username, photoURL *string) (string, error) {
+	m.upsertedName = name
 	return m.upsertedUserID, nil
 }
 
@@ -86,7 +85,7 @@ func (m *mockUserRepo) GetProfileByID(ctx context.Context, viewerID, profileID s
 	return api.User{}, nil
 }
 
-func (m *mockUserRepo) ListProfiles(ctx context.Context, lat, lng, radius float64, limit, offset int) ([]api.User, error) {
+func (m *mockUserRepo) ListProfiles(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, limit, offset int) ([]api.User, error) {
 	return nil, nil
 }
 
@@ -192,7 +191,7 @@ func TestResponseService_OfferToUserOwnership(t *testing.T) {
 
 	t.Run("forbidden when caller does not own order", func(t *testing.T) {
 		svc := NewResponseService(&mockResponseRepo{}, &mockOrderRepo{existsByIDAndUserID: false})
-		err := svc.OfferToUser(ctx, "user-1", "user-2", "order-1")
+		err := svc.CreateOffer(ctx, "user-1", "user-2", "order-1")
 		if !errors.Is(err, ErrForbidden) {
 			t.Fatalf("expected ErrForbidden, got %v", err)
 		}
@@ -200,7 +199,7 @@ func TestResponseService_OfferToUserOwnership(t *testing.T) {
 
 	t.Run("allowed when caller owns order", func(t *testing.T) {
 		svc := NewResponseService(&mockResponseRepo{}, &mockOrderRepo{existsByIDAndUserID: true})
-		err := svc.OfferToUser(ctx, "user-1", "user-2", "order-1")
+		err := svc.CreateOffer(ctx, "user-1", "user-2", "order-1")
 		if err != nil {
 			t.Fatalf("expected nil error, got %v", err)
 		}
@@ -222,67 +221,6 @@ func TestResponseService_UpdateStatusValidation(t *testing.T) {
 	}
 }
 
-func computeTelegramHash(botToken string, data api.TelegramAuthRequest) string {
-	params := map[string]string{
-		"id":         fmt.Sprintf("%d", data.Id),
-		"auth_date":  fmt.Sprintf("%d", data.AuthDate),
-		"first_name": derefStr(data.FirstName),
-		"last_name":  derefStr(data.LastName),
-		"username":   derefStr(data.Username),
-		"photo_url":  derefStr(data.PhotoUrl),
-	}
-	var keys []string
-	for k, v := range params {
-		if v != "" {
-			keys = append(keys, k+"="+v)
-		}
-	}
-	sort.Strings(keys)
-	dataCheckString := strings.Join(keys, "\n")
-
-	sha := sha256.New()
-	sha.Write([]byte(botToken))
-	secretKey := sha.Sum(nil)
-
-	h := hmac.New(sha256.New, secretKey)
-	h.Write([]byte(dataCheckString))
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-func TestAuthService_AuthenticateTelegram(t *testing.T) {
-	botToken := "test-bot-token"
-	now := time.Unix(1700000000, 0)
-	userID := uuid.New().String()
-
-	svc := NewAuthService(&mockUserRepo{upsertedUserID: userID}, auth.NewTokenService([]byte("secret")), botToken)
-	svc.now = func() time.Time { return now }
-
-	validReq := api.TelegramAuthRequest{
-		Id:        12345,
-		AuthDate:  now.Unix() - 60,
-		FirstName: strPtr("Alice"),
-		Username:  strPtr("alice"),
-	}
-	validReq.Hash = computeTelegramHash(botToken, validReq)
-
-	resp, err := svc.AuthenticateTelegram(context.Background(), validReq)
-	if err != nil {
-		t.Fatalf("expected nil error, got %v", err)
-	}
-	if resp.UserId.String() != userID || resp.Token == "" {
-		t.Fatalf("unexpected auth response: %+v", resp)
-	}
-
-	invalidHashReq := validReq
-	invalidHashReq.Hash = "bad-hash"
-	if _, err := svc.AuthenticateTelegram(context.Background(), invalidHashReq); !errors.Is(err, ErrUnauthorized) {
-		t.Fatalf("expected ErrUnauthorized for bad hash, got %v", err)
-	}
-
-	expiredReq := validReq
-	expiredReq.AuthDate = now.Unix() - 86401
-	expiredReq.Hash = computeTelegramHash(botToken, expiredReq)
-	if _, err := svc.AuthenticateTelegram(context.Background(), expiredReq); !errors.Is(err, ErrUnauthorized) {
-		t.Fatalf("expected ErrUnauthorized for expired auth_date, got %v", err)
-	}
+func (m *mockOrderRepo) LookupOrders(ctx context.Context, ids []uuid.UUID) ([]api.Order, error) {
+	return nil, nil
 }

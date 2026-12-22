@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"github.com/google/uuid"
 	"usluji/internal/api"
+	"usluji/internal/catalog"
 	"usluji/internal/repository"
 )
 
@@ -22,8 +24,18 @@ func (s *OrderService) GetOrderByID(ctx context.Context, viewerID, orderID strin
 	return s.orders.GetOrderByID(ctx, viewerID, orderID)
 }
 
-func (s *OrderService) ListOrders(ctx context.Context, lat, lng, radius float64, page int) ([]api.Order, error) {
+func (s *OrderService) ListOrders(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, page int) ([]api.Order, error) {
 	limit := 20
 	offset := (page - 1) * limit
-	return s.orders.ListOrders(ctx, lat, lng, radius, limit, offset)
+	return s.orders.ListOrders(ctx, lat, lng, radius, filters, limit, offset)
+}
+
+func (s *OrderService) ListOrdersByUserID(ctx context.Context, userID string, page int) ([]api.Order, error) {
+	limit := 20
+	offset := (page - 1) * limit
+	return s.orders.ListOrdersByUserID(ctx, userID, limit, offset)
+}
+
+func (s *OrderService) LookupOrders(ctx context.Context, ids []uuid.UUID) ([]api.Order, error) {
+	return s.orders.LookupOrders(ctx, ids)
 }

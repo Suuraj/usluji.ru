@@ -1,0 +1,15 @@
+export const ROUTES = {
+  home: '/',
+  orders: '/orders',
+  profiles: '/profiles',
+  map: '/map',
+  orderPattern: '/order/:id',
+  order: (id: string) => `/order/${id}`,
+  profilePattern: '/profile/:id',
+  profile: (id: string) => `/profile/${id}`,
+  create: '/create',
+  settings: '/settings',
+  saved: '/saved',
+  activity: '/activity',
+  login: '/login',
+} as const;

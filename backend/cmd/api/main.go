@@ -39,12 +39,12 @@ func main() {
 	orderRepo := repository.NewPostgresOrderRepository(db)
 	responseRepo := repository.NewPostgresResponseRepository(db)
 
-	authService := service.NewAuthService(userRepo, tokenService, os.Getenv("BOT_TOKEN"))
+	authService := service.NewAuthService(userRepo, tokenService, cfg.TelegramClientID)
 	orderService := service.NewOrderService(orderRepo)
 	profileService := service.NewProfileService(userRepo, orderRepo)
 	responseService := service.NewResponseService(responseRepo, orderRepo)
 
-	server := handlers.NewServer(authService, orderService, profileService, responseService)
+	server := handlers.NewServer(authService, orderService, profileService, responseService, repository.NewSavedOrders(db))
 
 	r := gin.Default()
 
@@ -63,8 +63,12 @@ func main() {
 		Middlewares: []api.MiddlewareFunc{
 			func(c *gin.Context) {
 				switch c.Request.Method + " " + c.FullPath() {
-				case "POST /api/auth", "GET /api/orders", "GET /api/profiles":
+				case "GET /api/auth/telegram", "POST /api/auth", "GET /api/orders", "POST /api/orders/lookup", "GET /api/profiles":
 					return
+				case "GET /api/orders/:id":
+					if c.GetHeader("Authorization") == "" {
+						return
+					}
 				}
 				authMiddleware(c)
 			},
