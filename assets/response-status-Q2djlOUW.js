@@ -1,0 +1,1 @@
+var e={pending:{apply:`На рассмотрении`,offer:`На рассмотрении`,tone:`warning`},accepted:{apply:`Принят`,offer:`Принято`,tone:`success`},rejected:{apply:`Отклонён`,offer:`Отклонено`,tone:`destructive`}};export{e as t};
