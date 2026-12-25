@@ -85,16 +85,16 @@ func (r *PostgresUserRepository) ListProfiles(ctx context.Context, lat, lng, rad
 		FROM users
 		CROSS JOIN LATERAL (SELECT lower(concat_ws(' ', role, description)) AS activity) AS category_source
 		WHERE (location IS NULL OR ST_DWithin(location, ST_MakePoint($1, $2)::geography, $3))
-			AND ($6::text = '' OR EXISTS (
-				SELECT FROM unnest(ARRAY[name, role, description, address]) AS field
-				WHERE strpos(lower(field), lower($6)) > 0
-			))
+			AND ($6::text = '' OR strpos(lower(name), lower($6)) > 0
+				OR strpos(lower(role), lower($6)) > 0
+				OR strpos(lower(description), lower($6)) > 0
+				OR strpos(lower(address), lower($6)) > 0)
 			AND ($7::float8 = 0 OR rating >= $7)` + categoryFilter + `
 		ORDER BY CASE WHEN $10::text = 'distance' THEN ST_Distance(location, ST_MakePoint($1, $2)::geography) END NULLS LAST,
 			rating DESC NULLS LAST, created_at DESC, id
 		LIMIT $4 OFFSET $5`
 
-	rows, err := r.db.Query(ctx, query, lng, lat, radius, limit, offset, filters.Search, filters.Minimum, filters.Category, catalog.Patterns, filters.Sort)
+	rows, err := r.db.Query(ctx, query, pgx.QueryExecModeCacheDescribe, lng, lat, radius, limit, offset, filters.Search, filters.Minimum, filters.Category, catalog.Patterns, filters.Sort)
 	if err != nil {
 		return nil, err
 	}

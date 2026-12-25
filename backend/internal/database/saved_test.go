@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestSavedOrders(t *testing.T) {
+func testDatabase(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	url := os.Getenv("CATALOG_TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("requires a PostGIS test database")
@@ -25,16 +26,22 @@ func TestSavedOrders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(db.Close)
 	temporary := strings.ReplaceAll(schema, "CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE")
-	if _, err = db.Exec(ctx, temporary); err != nil {
+	if _, err := db.Exec(ctx, temporary); err != nil {
 		t.Fatal(err)
 	}
+	return db
+}
+
+func TestSavedOrders(t *testing.T) {
+	ctx := t.Context()
+	db := testDatabase(t)
 	first, second, order := uuid.NewString(), uuid.NewString(), uuid.New()
-	if _, err = db.Exec(ctx, "INSERT INTO users (id,tg_id,name) VALUES ($1,1,'A'),($2,2,'B')", first, second); err != nil {
+	if _, err := db.Exec(ctx, "INSERT INTO users (id,tg_id,name) VALUES ($1,1,'A'),($2,2,'B')", first, second); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(ctx, "INSERT INTO orders (id,user_id,title,description) VALUES ($1,$2,'test','test')", order, first); err != nil {
+	if _, err := db.Exec(ctx, "INSERT INTO orders (id,user_id,title,description) VALUES ($1,$2,'test','test')", order, first); err != nil {
 		t.Fatal(err)
 	}
 	saved := repository.NewSavedOrders(db)
@@ -62,7 +69,7 @@ func TestSavedOrders(t *testing.T) {
 	}
 	check(first, 0)
 	check(second, 1)
-	if _, err = db.Exec(ctx, "DELETE FROM pg_temp.orders WHERE id=$1", order); err != nil {
+	if _, err := db.Exec(ctx, "DELETE FROM pg_temp.orders WHERE id=$1", order); err != nil {
 		t.Fatal(err)
 	}
 	check(second, 0)

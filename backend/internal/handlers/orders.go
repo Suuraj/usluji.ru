@@ -3,6 +3,8 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strings"
+	"unicode/utf8"
 	"usluji/internal/api"
 	"usluji/internal/catalog"
 	"usluji/internal/repository"
@@ -11,12 +13,39 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+func readOrderInput(c *gin.Context) (api.OrderInput, bool) {
+	var req api.OrderInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Некорректные данные заказа."})
+		return req, false
+	}
+
+	req.Title = strings.TrimSpace(req.Title)
+	req.Description = strings.TrimSpace(req.Description)
+	if req.Address != nil {
+		address := strings.TrimSpace(*req.Address)
+		req.Address = nil
+		if address != "" {
+			req.Address = &address
+		}
+	}
+	if req.Title == "" || utf8.RuneCountInString(req.Title) > 100 ||
+		req.Description == "" || utf8.RuneCountInString(req.Description) > 3000 ||
+		req.Address != nil && utf8.RuneCountInString(*req.Address) > 200 ||
+		req.Price != nil && *req.Price <= 0 ||
+		(req.Lat == nil) != (req.Lng == nil) ||
+		req.Lat != nil && (*req.Lat < -90 || *req.Lat > 90) ||
+		req.Lng != nil && (*req.Lng < -180 || *req.Lng > 180) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Проверьте поля заказа и точку на карте."})
+		return req, false
+	}
+	return req, true
+}
+
 func (s *Server) CreateOrder(c *gin.Context) {
 	userID := c.MustGet("userID").(string)
-
-	var req api.CreateOrderRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid order data"})
+	req, ok := readOrderInput(c)
+	if !ok {
 		return
 	}
 
@@ -27,6 +56,24 @@ func (s *Server) CreateOrder(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"id": orderID})
+}
+
+func (s *Server) UpdateOrder(c *gin.Context, id openapi_types.UUID) {
+	userID := c.MustGet("userID").(string)
+	req, ok := readOrderInput(c)
+	if !ok {
+		return
+	}
+
+	err := s.Orders.UpdateOrder(c.Request.Context(), userID, id.String(), req)
+	switch {
+	case errors.Is(err, repository.ErrNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": "Заказ недоступен для редактирования."})
+	case err != nil:
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Не удалось сохранить изменения. Попробуйте ещё раз."})
+	default:
+		c.Status(http.StatusNoContent)
+	}
 }
 
 func (s *Server) GetOrder(c *gin.Context, id openapi_types.UUID) {
@@ -60,9 +107,9 @@ func (s *Server) GetOrders(c *gin.Context, params api.GetOrdersParams) {
 	if params.Radius != nil {
 		radius = *params.Radius
 	}
-	page := 1
-	if params.Page != nil {
-		page = *params.Page
+	page, ok := pageNumber(c, params.Page)
+	if !ok {
+		return
 	}
 
 	orders, err := s.Orders.ListOrders(c.Request.Context(), lat, lng, radius, catalog.NewFilters(params.Q, params.Category, params.Sort, params.Min), page)
@@ -75,9 +122,9 @@ func (s *Server) GetOrders(c *gin.Context, params api.GetOrdersParams) {
 }
 
 func (s *Server) GetUserOrders(c *gin.Context, userID openapi_types.UUID, params api.GetUserOrdersParams) {
-	page := 1
-	if params.Page != nil {
-		page = *params.Page
+	page, ok := pageNumber(c, params.Page)
+	if !ok {
+		return
 	}
 
 	orders, err := s.Orders.ListOrdersByUserID(c.Request.Context(), userID.String(), page)

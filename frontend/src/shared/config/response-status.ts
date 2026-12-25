@@ -3,10 +3,14 @@ import type { Response } from '@/shared/api';
 type ResponseStatusTone = 'warning' | 'success' | 'destructive';
 
 export const RESPONSE_STATUS_META = {
-  pending: { label: 'На рассмотрении', tone: 'warning' },
-  accepted: { label: 'Принят', tone: 'success' },
-  rejected: { label: 'Отклонен', tone: 'destructive' },
+  pending: {
+    apply: 'На рассмотрении',
+    offer: 'На рассмотрении',
+    tone: 'warning',
+  },
+  accepted: { apply: 'Принят', offer: 'Принято', tone: 'success' },
+  rejected: { apply: 'Отклонён', offer: 'Отклонено', tone: 'destructive' },
 } satisfies Record<
   Response['status'],
-  { label: string; tone: ResponseStatusTone }
+  Record<Response['type'], string> & { tone: ResponseStatusTone }
 >;

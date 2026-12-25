@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { useSavedOrders } from '@/features/catalog/useSavedOrders';
 import { OrderCard } from '@/features/catalog/OrderCard';
 import { OrderCardSkeleton } from '@/features/catalog/CatalogCardSkeleton';
-import { gridClassName } from '@/features/catalog/CatalogGrid';
 import { useOrderCard } from '@/features/orders/queries';
 import { useAuth } from '@/features/auth/useAuth';
 import { ROUTES } from '@/shared/config/routes';
@@ -66,7 +65,7 @@ export default function SavedPage() {
         </EmptyState>
       ) : ids.length ? (
         <>
-          <div className={gridClassName}>
+          <div className='catalog-grid'>
             {ids.slice(0, limit).map((id) => (
               <SavedOrder key={id} id={id} />
             ))}

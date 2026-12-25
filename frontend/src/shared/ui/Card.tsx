@@ -8,7 +8,7 @@ export const Card = ({
   <div
     {...props}
     className={cn(
-      'border-border bg-surface-elevated shadow-card rounded-3xl border p-5 sm:p-6',
+      'bg-surface-elevated shadow-card rounded-3xl border p-5 sm:p-6',
       className,
     )}
   />

@@ -10,6 +10,7 @@
   --surface-elevated: #fff;
   --surface-muted: #eef1f6;
   --foreground: #181c29;
+  --description: #333;
   --muted-foreground: #626c80;
   --border: #e4e7ef;
   --primary: #3659ed;
@@ -23,20 +24,23 @@
 
 .dark {
   color-scheme: dark;
-  --background: #12151c;
-  --surface: #1b202b;
-  --surface-elevated: #202632;
-  --surface-muted: #2a3241;
-  --foreground: #f3f5ff;
-  --muted-foreground: #abb5ca;
-  --border: #343c4c;
-  --primary: #9ab3ff;
-  --primary-foreground: #0c193e;
-  --accent-soft: #273967;
-  --ring: #9ab3ff;
-  --danger: #ff8994;
-  --success: #68ddb3;
-  --warning: #ffce76;
+  --background: #151413;
+  --surface: #1c1b19;
+  --surface-elevated: #22211f;
+  --surface-muted: #2f2c29;
+  --foreground: #f2efe9;
+  --description: #d3cec6;
+  --muted-foreground: #aaa59d;
+  --border: #393632;
+  --primary: #f29a59;
+  --primary-foreground: #281a07;
+  --accent-soft: #3a2e1f;
+  --ring: #e6ad58;
+  --danger: #f2978f;
+  --success: #8bc6a0;
+  --warning: #e4bb78;
+  --shadow-card: 0 2px 6px rgb(0 0 0 / 6%);
+  --shadow-float: 0 12px 36px rgb(0 0 0 / 20%);
 }
 
 @theme {
@@ -51,6 +55,7 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-muted: var(--surface-muted);
   --color-foreground: var(--foreground);
+  --color-description: var(--description);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-primary: var(--primary);
@@ -63,7 +68,14 @@
 }
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
   html {
+    background-color: var(--background);
     scroll-padding-top: 6rem;
     scroll-padding-bottom: 5rem;
   }
@@ -83,6 +95,14 @@
     overflow-wrap: anywhere;
   }
 
+  h1 {
+    @apply text-3xl leading-tight font-extrabold sm:text-4xl;
+  }
+
+  h2 {
+    @apply text-xl leading-snug font-bold;
+  }
+
   button:enabled,
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
@@ -94,8 +114,14 @@
   }
 
   ::selection {
-    background: #ffe479;
-    color: #141622;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: ease-in-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -107,6 +133,65 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  .nav-link {
+    @apply relative flex items-center font-medium transition-colors;
+  }
+
+  .nav-link[aria-current='page'] {
+    @apply text-primary bg-accent-soft after:bg-primary after:absolute after:top-0 after:h-0.5 after:w-8 after:rounded-full;
+    @apply lg:bg-transparent lg:font-semibold lg:after:top-auto lg:after:bottom-0 lg:after:w-full;
+  }
+
+  .icon-button {
+    @apply hover:bg-surface-muted hover:text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors;
+  }
+
+  .popup-panel {
+    @apply bg-surface-elevated shadow-float z-50 rounded-2xl border outline-none;
+  }
+
+  .form-title {
+    @apply flex items-center gap-2 text-xl font-bold;
+  }
+
+  .form-title svg {
+    @apply text-primary size-5;
+  }
+
+  .card-row {
+    @apply flex flex-wrap items-center justify-between gap-4;
+  }
+
+  .card-grid {
+    @apply grid gap-4 md:grid-cols-2;
+  }
+
+  .catalog-grid {
+    @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5;
+  }
+
+  .catalog-card {
+    @apply hover:border-primary/25 hover:shadow-float relative flex min-w-0 flex-col transition-[box-shadow,border-color];
+  }
+
+  .card-link {
+    @apply hover:text-primary focus-visible:after:ring-ring transition-colors after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2;
+  }
+
+  .card-description {
+    @apply text-description leading-relaxed wrap-anywhere;
+  }
+
+  .card-meta {
+    @apply text-muted-foreground flex items-center gap-1.5 text-[13px];
+  }
+
+  .card-footer {
+    @apply text-muted-foreground flex items-center gap-2 border-t pt-3.5 text-sm;
   }
 }
 

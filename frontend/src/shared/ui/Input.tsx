@@ -28,12 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             error,
             props['aria-describedby'],
           )}
-          className={cn(
-            controlClassName,
-            error &&
-              'border-danger focus-visible:border-danger focus-visible:ring-danger/20',
-            className,
-          )}
+          className={cn(controlClassName, className)}
         />
       </Field>
     );

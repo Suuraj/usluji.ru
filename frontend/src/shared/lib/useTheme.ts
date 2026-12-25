@@ -1,24 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export function useTheme() {
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    return saved
-      ? saved === 'dark'
-      : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
+  const [isDarkMode, setIsDarkMode] = useState(() =>
+    document.documentElement.classList.contains('dark'),
+  );
 
-  useEffect(() => {
-    const html = document.documentElement;
-    if (isDarkMode) {
-      html.classList.add('dark');
-      html.style.colorScheme = 'dark';
+  function toggleTheme() {
+    const applyTheme = () => {
+      const root = document.documentElement;
+      const dark = root.classList.toggle('dark');
+      const theme = dark ? 'dark' : 'light';
+      root.style.colorScheme = theme;
+      localStorage.setItem('theme', theme);
+      setIsDarkMode(dark);
+    };
+
+    if (
+      document.startViewTransition &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      document.startViewTransition(() => flushSync(applyTheme));
     } else {
-      html.classList.remove('dark');
-      html.style.colorScheme = 'light';
+      applyTheme();
     }
-    localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
-  }, [isDarkMode]);
+  }
 
-  return { isDarkMode, toggleTheme: () => setIsDarkMode((prev) => !prev) };
+  return { isDarkMode, toggleTheme };
 }

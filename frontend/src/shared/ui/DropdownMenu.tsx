@@ -16,14 +16,14 @@ export const DropdownMenuContent = forwardRef<
       {...props}
       ref={ref}
       sideOffset={sideOffset}
-      className={cn(
-        'border-border bg-surface-elevated text-foreground shadow-float z-50 min-w-40 rounded-2xl border p-1.5 outline-none',
-        className,
-      )}
+      className={cn('popup-panel min-w-40 p-1.5', className)}
     />
   </DropdownMenuPrimitive.Portal>
 ));
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
+
+const itemClassName =
+  'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none [&>svg]:size-4 [&>svg]:shrink-0 focus:bg-surface-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
 
 export const DropdownMenuItem = forwardRef<
   ElementRef<typeof DropdownMenuPrimitive.Item>,
@@ -32,10 +32,7 @@ export const DropdownMenuItem = forwardRef<
   <DropdownMenuPrimitive.Item
     {...props}
     ref={ref}
-    className={cn(
-      'focus:bg-surface-muted focus:text-foreground data-[state=checked]:bg-accent-soft data-[state=checked]:text-primary relative flex cursor-pointer items-center rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      className,
-    )}
+    className={cn(itemClassName, className)}
   />
 ));
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
@@ -50,7 +47,8 @@ export const DropdownMenuRadioItem = forwardRef<
     {...props}
     ref={ref}
     className={cn(
-      'focus:bg-surface-muted focus:text-foreground data-[state=checked]:bg-accent-soft data-[state=checked]:text-primary relative flex cursor-pointer items-center rounded-lg px-3 py-2.5 text-sm font-medium outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      itemClassName,
+      'data-[state=checked]:bg-accent-soft data-[state=checked]:text-primary',
       className,
     )}
   />

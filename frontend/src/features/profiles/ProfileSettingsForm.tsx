@@ -91,7 +91,7 @@ export function ProfileSettingsForm({
       <Card
         role='status'
         aria-label='Загрузка настроек профиля'
-        className='space-y-4 rounded-3xl p-5 sm:p-7'
+        className='space-y-4'
       >
         <Skeleton className='h-7 w-48' />
         <Skeleton className='h-11 w-full' />
@@ -101,15 +101,14 @@ export function ProfileSettingsForm({
   }
 
   return (
-    <Card className='rounded-3xl p-5 sm:p-7'>
+    <Card>
       <form
         onSubmit={handleSubmit(onSubmit, notifyFormError)}
         aria-busy={updateMutation.isPending}
       >
         <fieldset disabled={updateMutation.isPending} className='space-y-5'>
-          <legend className='text-foreground mb-4 flex items-center gap-2 text-lg font-bold'>
-            <UserRound aria-hidden='true' className='text-primary size-5' />О
-            вас
+          <legend className='form-title mb-4'>
+            <UserRound aria-hidden='true' />О вас
           </legend>
           <div className='grid gap-5 sm:grid-cols-2'>
             <Input
@@ -133,10 +132,10 @@ export function ProfileSettingsForm({
             {...register('description')}
           />
         </fieldset>
-        <div className='border-border my-6 border-t' />
-        <fieldset disabled={updateMutation.isPending} className='space-y-4'>
-          <legend className='text-foreground mb-2 flex items-center gap-2 text-lg font-bold'>
-            <MapPin aria-hidden='true' className='text-primary size-5' />
+        <div className='my-6 border-t' />
+        <fieldset disabled={updateMutation.isPending} className='space-y-5'>
+          <legend className='form-title mb-4'>
+            <MapPin aria-hidden='true' />
             Местоположение
           </legend>
           <p className='text-muted-foreground text-sm'>
@@ -157,7 +156,7 @@ export function ProfileSettingsForm({
             }}
           />
         </fieldset>
-        <div className='border-border mt-6 flex flex-wrap items-center justify-end gap-3 border-t pt-5'>
+        <div className='mt-6 flex flex-wrap items-center justify-end gap-3 border-t pt-5'>
           {isDirty && (
             <>
               <span
@@ -180,7 +179,7 @@ export function ProfileSettingsForm({
             disabled={!isDirty || updateMutation.isPending}
             className='w-full sm:w-auto'
           >
-            <Check aria-hidden='true' className='size-4' />
+            <Check aria-hidden='true' />
             {updateMutation.isPending ? 'Сохраняем…' : 'Сохранить изменения'}
           </Button>
         </div>

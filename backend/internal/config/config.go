@@ -3,33 +3,21 @@ package config
 import (
 	"errors"
 	"os"
-	"strconv"
 	"strings"
 )
 
 type Config struct {
-	TelegramClientID string
-	DatabaseURL      string
-	JWTSecret        []byte
-	CORSOrigins      []string
-	Port             string
+	ClientID    string
+	DatabaseURL string
+	JWTSecret   []byte
+	CORSOrigins []string
+	Port        string
 }
 
 func Load() (*Config, error) {
-	clientID := strings.TrimSpace(os.Getenv("TELEGRAM_CLIENT_ID"))
+	clientID := strings.TrimSpace(os.Getenv("CLIENT_ID"))
 	if clientID == "" {
-		token := os.Getenv("BOT_TOKEN")
-		if token == "dev" {
-			clientID = "dev"
-		} else if prefix, _, ok := strings.Cut(token, ":"); ok {
-			clientID = prefix
-		}
-	}
-	if clientID != "dev" || os.Getenv("BOT_TOKEN") != "dev" {
-		id, err := strconv.ParseUint(clientID, 10, 63)
-		if err != nil || id == 0 {
-			return nil, errors.New("numeric TELEGRAM_CLIENT_ID required")
-		}
+		return nil, errors.New("CLIENT_ID environment variable is not set")
 	}
 
 	corsOrigins := []string{"https://usluji.ru"}
@@ -59,10 +47,10 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		TelegramClientID: clientID,
-		CORSOrigins:      corsOrigins,
-		DatabaseURL:      dsn,
-		JWTSecret:        []byte(jwtSecret),
-		Port:             port,
+		ClientID:    clientID,
+		CORSOrigins: corsOrigins,
+		DatabaseURL: dsn,
+		JWTSecret:   []byte(jwtSecret),
+		Port:        port,
 	}, nil
 }

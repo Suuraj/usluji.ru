@@ -40,8 +40,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         placeholder='Поиск по каталогу'
-        wrapperClassName='w-full'
-        className='w-full py-2 pr-10 pl-10'
+        className='px-10 py-2'
       />
       {draft && (
         <Button
@@ -51,7 +50,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
           onClick={clearSearch}
           className='absolute top-1/2 right-1 z-10 size-8 -translate-y-1/2 rounded-lg'
         >
-          <X aria-hidden='true' className='size-4' />
+          <X aria-hidden='true' />
         </Button>
       )}
     </div>

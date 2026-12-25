@@ -18,6 +18,15 @@ export const formatDistance = (
   return `${km} км`;
 };
 
+export function formatPlace(item: {
+  address?: string | null;
+  distance?: number | null;
+}) {
+  return [item.address, formatDistance(item.distance)]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 const dateFormatter = new Intl.DateTimeFormat('ru', {
   day: 'numeric',
   month: 'short',

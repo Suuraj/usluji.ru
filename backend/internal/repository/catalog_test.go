@@ -54,6 +54,12 @@ func TestCatalogBeforePagination(t *testing.T) {
 	if err != nil || len(result) != 1 || result[0].Title != "Уборка после ремонта" {
 		t.Fatalf("filtered orders: %v %v", result, err)
 	}
+	for _, filter := range []catalog.Filters{{Search: "%"}, {Search: "_"}, {Category: "repair"}, {Category: "pets"}} {
+		items, err := orders.ListOrders(ctx, 0, 0, 100, filter, 20, 0)
+		if err != nil || len(items) != 0 {
+			t.Fatalf("unexpected matches for %+v: %v %v", filter, items, err)
+		}
+	}
 	f.Minimum = 2.9
 	profiles, err := users.ListProfiles(ctx, 0, 0, 100, f, 20, 0)
 	if err != nil || len(profiles) != 1 {

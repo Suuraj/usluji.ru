@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { locationFields } from '@/shared/lib/formSchemas';
 
-export const createOrderSchema = z.object({
+export const orderSchema = z.object({
   title: z
     .string()
     .trim()
@@ -36,5 +36,5 @@ export const createOrderSchema = z.object({
   ...locationFields,
 });
 
-export type CreateOrderFormValues = z.input<typeof createOrderSchema>;
-export type CreateOrderPayload = z.output<typeof createOrderSchema>;
+export type OrderFormValues = z.input<typeof orderSchema>;
+export type OrderPayload = z.output<typeof orderSchema>;

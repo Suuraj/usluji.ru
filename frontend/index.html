@@ -9,8 +9,16 @@
     />
     <meta
       name="description"
-      content="Находите заказы и исполнителей рядом с домом. Ремонт, уборка, доставка и помощь с повседневными делами."
+      content="Ищите заказы и просматривайте профили специалистов рядом с домом. Ремонт, уборка, доставка и помощь с повседневными делами."
     />
+    <script>
+      const theme = localStorage.getItem('theme');
+      const dark = theme
+        ? theme === 'dark'
+        : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    </script>
     <title>Услужи</title>
   </head>
 

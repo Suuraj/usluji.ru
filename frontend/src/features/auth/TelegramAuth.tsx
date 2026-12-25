@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LoaderCircle, RotateCw, Send } from 'lucide-react';
+import { LoaderCircle, RotateCw } from 'lucide-react';
 import { api, type TelegramAuthRequest } from '@/shared/api';
 import { Button } from '@/shared/ui/Button';
 import { StatusBanner } from '@/shared/ui/StatusBanner';
@@ -107,15 +107,12 @@ export function TelegramAuth({ onAuth }: Props) {
               : 'Вход через Telegram недоступен. Попробуйте загрузить его заново.'}
           </StatusBanner>
           <Button variant='secondary' onClick={retry}>
-            <RotateCw size={17} />
+            <RotateCw />
             Повторить загрузку
           </Button>
         </>
       ) : state === 'ready' ? (
-        <Button onClick={open} className='w-full'>
-          <Send size={18} />
-          Войти через Telegram
-        </Button>
+        <Button onClick={open}>Войти через Telegram</Button>
       ) : (
         <>
           <p

@@ -1,14 +1,6 @@
 import { DeferredMenu } from '@/shared/ui/DeferredPopup';
 import { Link, NavLink } from 'react-router';
-import {
-  Bookmark,
-  LogOut,
-  Moon,
-  Plus,
-  Settings,
-  Sun,
-  User,
-} from 'lucide-react';
+import { Bookmark, LogOut, Moon, Settings, Sun, User } from 'lucide-react';
 import { AppShellNavigation } from '@/app/layout/AppShellNavigation';
 import { Avatar } from '@/shared/ui/Avatar';
 import { buttonVariants } from '@/shared/ui/Button';
@@ -35,28 +27,45 @@ export function AppShellHeader({
   const themeLabel = isDarkMode ? 'Светлая тема' : 'Тёмная тема';
   const ThemeIcon = isDarkMode ? Sun : Moon;
   return (
-    <header className='bg-surface border-border sticky top-0 z-40 border-b'>
-      <div className='page-width flex h-[60px] items-center gap-2 whitespace-nowrap min-[1100px]:gap-5 md:gap-4 lg:h-[76px] lg:gap-3 xl:gap-9'>
+    <header className='bg-surface sticky top-0 z-40 border-b'>
+      <div className='page-width flex h-14 items-center gap-2 whitespace-nowrap max-[360px]:w-[calc(100%-1.25rem)] max-[360px]:gap-1 lg:h-16 lg:gap-4 xl:gap-9'>
         <Link
           to={ROUTES.orders}
           aria-label='Услужи'
-          className='flex shrink-0 items-center gap-1.5 text-[21px] font-extrabold tracking-[-.065em] md:gap-2 md:text-[27px]'
+          className='flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tighter md:text-2xl'
         >
-          <img alt='' src='/usluji.svg' className='size-8 md:size-10' />
-          <span className='hidden min-[360px]:inline'>Услужи</span>
+          <svg
+            aria-hidden='true'
+            className='text-primary size-8 max-[360px]:size-7 md:size-9'
+            viewBox='0 0 44 44'
+          >
+            <use href='/usluji.svg#mark' />
+          </svg>
+          <span className='hidden min-[480px]:inline'>Услужи</span>
         </Link>
-        <div className='flex max-w-[32vw] min-w-0 lg:max-w-[126px] xl:max-w-44'>
+        <div className='flex max-w-[32vw] min-w-0 lg:max-w-32 xl:max-w-44'>
           <LocationControls compact />
         </div>
         <AppShellNavigation />
-        <div className='ml-auto flex items-center gap-0 sm:gap-1 xl:gap-2'>
+        <div className='ml-auto flex shrink-0 items-center sm:gap-1 xl:gap-2'>
+          <Link
+            to={ROUTES.create}
+            aria-label='Создать заказ'
+            className={buttonVariants({
+              size: 'sm',
+              className:
+                'dark:bg-accent-soft dark:text-primary dark:hover:bg-primary/20 mr-1 max-[360px]:px-2 max-sm:text-[13px] sm:mr-2 sm:min-h-10 sm:px-4',
+            })}
+          >
+            Создать заказ
+          </Link>
           <NavLink
             to={ROUTES.saved}
             title='Сохранённые заказы'
             aria-label='Сохранённые заказы'
             className={({ isActive }) =>
               cn(
-                'hover:bg-surface-muted relative flex size-9 items-center justify-center rounded-full sm:size-10',
+                'icon-button relative max-sm:size-9',
                 isActive && 'text-primary bg-accent-soft',
               )
             }
@@ -71,26 +80,14 @@ export function AppShellHeader({
             onClick={toggleTheme}
             title={themeLabel}
             aria-label={themeLabel}
-            className='hover:bg-surface-muted hidden size-10 items-center justify-center rounded-full sm:inline-flex'
+            className='icon-button max-sm:hidden'
           >
             <ThemeIcon size={20} />
           </button>
-          <Link
-            to={ROUTES.create}
-            aria-label='Создать заказ'
-            className={buttonVariants({
-              size: 'icon',
-              className:
-                'size-9 rounded-full sm:size-auto sm:rounded-xl sm:px-4 sm:py-3 md:mx-2 xl:mx-3',
-            })}
-          >
-            <Plus className='size-[19px]' strokeWidth={2.25} />
-            <span className='hidden sm:inline'>Создать заказ</span>
-          </Link>
           {!user && (
             <Link
               to={ROUTES.login}
-              className='hover:text-primary hidden items-center gap-1 text-[15px] font-semibold sm:flex md:gap-2'
+              className='hover:text-primary hidden items-center gap-2 font-semibold sm:flex'
             >
               <User size={20} />
               Войти
@@ -101,10 +98,7 @@ export function AppShellHeader({
               <button
                 type='button'
                 aria-label='Меню пользователя'
-                className={cn(
-                  'hover:bg-surface-muted ml-1 flex size-9 items-center justify-center rounded-full',
-                  !user && 'sm:hidden',
-                )}
+                className={cn('icon-button ml-1 size-9', !user && 'sm:hidden')}
               >
                 {user ? (
                   <Avatar
@@ -128,13 +122,13 @@ export function AppShellHeader({
                   <>
                     <DropdownMenuItem asChild>
                       <Link to={ROUTES.profile(user.id)}>
-                        <User className='mr-2 size-4' />
+                        <User />
                         Мой профиль
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to={ROUTES.settings}>
-                        <Settings className='mr-2 size-4' />
+                        <Settings />
                         Настройки
                       </Link>
                     </DropdownMenuItem>
@@ -142,20 +136,20 @@ export function AppShellHeader({
                 ) : (
                   <DropdownMenuItem asChild>
                     <Link to={ROUTES.login}>
-                      <User className='mr-2 size-4' />
+                      <User />
                       Войти
                     </Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem className='sm:hidden' onSelect={toggleTheme}>
-                  <ThemeIcon className='mr-2 size-4' />
+                  <ThemeIcon />
                   {themeLabel}
                 </DropdownMenuItem>
                 {user && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={logout}>
-                      <LogOut className='mr-2 size-4' />
+                      <LogOut />
                       Выйти
                     </DropdownMenuItem>
                   </>

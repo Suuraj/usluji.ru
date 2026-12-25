@@ -19,11 +19,11 @@ export const SortMenu = ({ activeTab, sortBy, setSortBy }: SortMenuProps) => {
         <Button
           variant='ghost'
           aria-label={`Сортировка · ${label}`}
-          className='gap-2 px-2 font-medium'
+          className='px-2 font-medium'
         >
-          <ArrowDownUp aria-hidden='true' className='size-4 shrink-0' />
+          <ArrowDownUp aria-hidden='true' />
           <span className='hidden sm:block'>{label}</span>
-          <ChevronDown size={16} className='hidden sm:block' />
+          <ChevronDown className='hidden sm:block' />
         </Button>
       }
     >

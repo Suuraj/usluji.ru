@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { Card } from './Card';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 
 export interface EmptyStateProps {
   message: string;
   title?: string;
+  icon?: LucideIcon;
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
@@ -14,18 +17,25 @@ export interface EmptyStateProps {
 export const EmptyState = ({
   message,
   title,
+  icon: Icon,
   actionLabel,
   onAction,
   className,
   children,
 }: EmptyStateProps) => (
-  <section
+  <Card
     className={cn(
-      'border-border bg-surface-elevated shadow-card flex flex-col items-center gap-3 rounded-3xl border px-5 py-10 text-center sm:px-6 sm:py-12',
+      'flex flex-col items-center gap-3 py-10 text-center sm:py-12',
       className,
     )}
   >
-    {title && <h2 className='text-foreground text-lg font-bold'>{title}</h2>}
+    {Icon && (
+      <Icon
+        aria-hidden='true'
+        className='text-primary bg-accent-soft size-12 rounded-2xl p-3'
+      />
+    )}
+    {title && <h2>{title}</h2>}
     <p className='text-muted-foreground max-w-prose text-sm'>{message}</p>
     {children}
     {actionLabel && onAction && (
@@ -33,5 +43,5 @@ export const EmptyState = ({
         {actionLabel}
       </Button>
     )}
-  </section>
+  </Card>
 );

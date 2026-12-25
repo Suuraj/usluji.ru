@@ -28,13 +28,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             error,
             props['aria-describedby'],
           )}
-          className={cn(
-            controlClassName,
-            'min-h-32 resize-y',
-            error &&
-              'border-danger focus-visible:border-danger focus-visible:ring-danger/20',
-            className,
-          )}
+          className={cn(controlClassName, 'min-h-32 resize-y', className)}
         />
       </Field>
     );

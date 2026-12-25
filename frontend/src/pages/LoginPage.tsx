@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { FlaskConical, Send } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '@/features/auth/useAuth';
 import { TelegramAuth } from '@/features/auth/TelegramAuth';
@@ -40,52 +39,28 @@ export function LoginPage() {
   if (user) return <Navigate to={from} replace />;
 
   return (
-    <div className='mx-auto w-full max-w-[500px] space-y-4 sm:py-5'>
+    <div className='mx-auto w-full max-w-125 space-y-4 sm:py-5'>
       <BackButton fallbackTo={ROUTES.orders} />
-      <Card className='rounded-3xl p-6 text-center sm:p-10'>
-        <span className='bg-accent-soft text-primary mx-auto grid size-14 place-items-center rounded-2xl'>
-          <Send aria-hidden='true' className='size-6' />
-        </span>
-        <h1 className='text-foreground mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl'>
-          Войти в Услужи
-        </h1>
+      <Card className='text-center sm:p-10'>
+        <h1 className='mt-5'>Войти</h1>
         <p className='text-muted-foreground mx-auto mt-3 max-w-xs text-sm leading-relaxed sm:text-base'>
-          Войдите через Telegram, чтобы открывать профили, создавать заказы и
-          откликаться на них.
+          Войдите, чтобы открывать профили, создавать заказы и откликаться на
+          них.
         </p>
         <TelegramAuth onAuth={login} />
       </Card>
       {import.meta.env.DEV && (
-        <Card className='rounded-3xl p-5 sm:px-7'>
-          <div className='flex flex-wrap items-center justify-between gap-4'>
-            <div className='flex items-center gap-3'>
-              <FlaskConical
-                aria-hidden='true'
-                className='text-muted-foreground size-5 shrink-0'
-              />
-              <div>
-                <p className='text-foreground text-sm font-bold'>
-                  Режим разработки
-                </p>
-                <p className='text-muted-foreground text-xs'>
-                  Локальный тестовый аккаунт
-                </p>
-              </div>
-            </div>
-            <Button
-              variant='secondary'
-              onClick={() => void onDevLogin()}
-              disabled={isDevLoginPending}
-            >
-              {isDevLoginPending
-                ? 'Входим…'
-                : 'Войти как тестовый пользователь'}
-            </Button>
-          </div>
+        <Card className='text-center'>
+          <Button
+            variant='secondary'
+            onClick={() => void onDevLogin()}
+            disabled={isDevLoginPending}
+          >
+            {isDevLoginPending ? 'Входим…' : 'Войти как тестовый пользователь'}
+          </Button>
           {devLoginFailed && (
             <StatusBanner variant='danger' className='mt-4'>
-              Не удалось войти в тестовый аккаунт. Проверьте подключение к
-              локальному серверу и повторите попытку.
+              Не удалось войти в тестовый аккаунт.
             </StatusBanner>
           )}
         </Card>

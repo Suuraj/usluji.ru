@@ -13,7 +13,7 @@ export const TabsList = forwardRef<
     {...props}
     ref={ref}
     className={cn(
-      'bg-surface-muted text-muted-foreground inline-flex h-12 items-center justify-center gap-1 rounded-2xl p-1',
+      'bg-surface grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border p-1.5',
       className,
     )}
   />
@@ -28,7 +28,7 @@ export const TabsTrigger = forwardRef<
     {...props}
     ref={ref}
     className={cn(
-      'text-foreground focus-visible:ring-ring data-[state=active]:bg-surface-elevated data-[state=active]:text-primary inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm',
+      'data-[state=active]:bg-accent-soft data-[state=active]:text-primary flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-xs font-semibold transition-colors disabled:opacity-50 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm',
       className,
     )}
   />
@@ -42,10 +42,7 @@ export const TabsContent = forwardRef<
   <TabsPrimitive.Content
     {...props}
     ref={ref}
-    className={cn(
-      'focus-visible:ring-ring mt-4 focus-visible:ring-2 focus-visible:outline-none',
-      className,
-    )}
+    className={cn('mt-5', className)}
   />
 ));
 TabsContent.displayName = TabsPrimitive.Content.displayName;

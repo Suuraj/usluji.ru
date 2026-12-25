@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDistance,
+  formatPlace,
   formatPrice,
   formatPostedAt,
 } from '@/shared/lib/format';
@@ -17,6 +18,17 @@ describe('formatDistance', () => {
     expect(formatDistance(999)).toBe('999 м');
     expect(formatDistance(1500)).toBe('2 км');
     expect(formatDistance(undefined)).toBeNull();
+  });
+});
+
+describe('formatPlace', () => {
+  it('only separates an address and distance when both are present', () => {
+    expect(formatPlace({ address: 'Москва', distance: 300 })).toBe(
+      'Москва · 300 м',
+    );
+    expect(formatPlace({ address: 'Москва' })).toBe('Москва');
+    expect(formatPlace({ distance: 0 })).toBe('0 м');
+    expect(formatPlace({})).toBe('');
   });
 });
 

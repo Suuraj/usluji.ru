@@ -1,12 +1,11 @@
 import { useDocumentTitle } from '@/shared/lib/useDocumentTitle';
 import { useState } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { Pencil } from 'lucide-react';
+import { Link, useLocation, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/useAuth';
 import {
   useDeleteResponse,
-  useMyOffers,
-  useMyResponses,
   useOrderResponses,
   useUpdateResponseStatus,
 } from '@/features/activity/queries';
@@ -19,11 +18,15 @@ import { OrderDetailsCard } from '@/features/orders/OrderDetailsCard';
 import { OrderResponses } from '@/features/orders/OrderResponses';
 import { useOrder, useRespondToOrder } from '@/features/orders/queries';
 import { BackButton } from '@/shared/ui/BackButton';
+import { buttonVariants } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { ROUTES } from '@/shared/config/routes';
+
+const orderLayout =
+  'grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6';
 
 export function OrderDetailPage() {
   const { id = '' } = useParams();
@@ -33,14 +36,8 @@ export function OrderDetailPage() {
   const order = orderQuery.data;
   useDocumentTitle(order ? `${order.title} — Услужи` : 'Заказ — Услужи');
   const isOwner = Boolean(order && user?.id === order.user_id);
-  const isVisitor = Boolean(user && order && !isOwner);
   const responses = useOrderResponses(id, isOwner);
-  const myResponses = useMyResponses(isVisitor);
-  const myOffers = useMyOffers(isVisitor);
-  const myResponse = myResponses.data?.find(
-    (response) => response.order_id === id,
-  );
-  const myOffer = myOffers.data?.find((response) => response.order_id === id);
+  const myResponse = order?.my_response;
   const [responseToDelete, setResponseToDelete] = useState<string | null>(null);
   const respondMutation = useRespondToOrder(id);
   const deleteMutation = useDeleteResponse();
@@ -51,25 +48,10 @@ export function OrderDetailPage() {
     viewer = { kind: 'owner' };
   } else if (!user) {
     viewer = { kind: 'guest', from: pathname + search };
-  } else if (myOffer) {
-    viewer = { kind: 'offer', offer: myOffer };
+  } else if (myResponse?.type === 'offer') {
+    viewer = { kind: 'offer', offer: myResponse };
   } else if (myResponse) {
     viewer = { kind: 'response', response: myResponse };
-  } else if (
-    myOffers.isPending ||
-    myResponses.isPending ||
-    myOffers.isFetching ||
-    myResponses.isFetching
-  ) {
-    viewer = { kind: 'loading' };
-  } else if (myOffers.isError || myResponses.isError) {
-    viewer = {
-      kind: 'error',
-      retry: () => {
-        if (myOffers.isError) void myOffers.refetch();
-        if (myResponses.isError) void myResponses.refetch();
-      },
-    };
   } else {
     viewer = { kind: 'available' };
   }
@@ -91,7 +73,8 @@ export function OrderDetailPage() {
   };
 
   const handleDeleteResponse = () => {
-    if (!myResponse || myResponse.id !== responseToDelete) return;
+    if (myResponse?.type !== 'apply' || myResponse.id !== responseToDelete)
+      return;
 
     deleteMutation.mutate(
       { responseId: myResponse.id, orderId: id },
@@ -105,29 +88,36 @@ export function OrderDetailPage() {
   };
 
   const showDeleteDialog = Boolean(
-    myResponse && myResponse.id === responseToDelete,
+    myResponse?.type === 'apply' && myResponse.id === responseToDelete,
   );
 
   return (
     <div>
-      <BackButton fallbackTo={ROUTES.orders} />
+      <div className='flex items-start justify-between gap-2'>
+        <BackButton fallbackTo={ROUTES.orders} />
+        {isOwner && (
+          <Link
+            to={ROUTES.editOrder(id)}
+            className={buttonVariants({ variant: 'secondary' })}
+          >
+            <Pencil aria-hidden='true' />
+            Редактировать
+          </Link>
+        )}
+      </div>
       {orderQuery.isLoading ? (
-        <div
-          className='grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6'
-          role='status'
-          aria-label='Загрузка заказа'
-        >
-          <Card className='bg-surface space-y-4 rounded-3xl p-6'>
+        <div className={orderLayout} role='status' aria-label='Загрузка заказа'>
+          <Card className='space-y-4'>
             <Skeleton className='h-8 w-3/4' />
             <Skeleton className='h-5 w-1/2' />
           </Card>
-          <Card className='bg-surface space-y-4 rounded-3xl p-6'>
+          <Card className='space-y-4'>
             <Skeleton className='h-6 w-1/2' />
             <Skeleton className='h-10 w-full rounded-xl' />
           </Card>
         </div>
       ) : order ? (
-        <div className='grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6'>
+        <div className={orderLayout}>
           <OrderDetailsCard order={order} />
           <aside
             aria-label='Бюджет и действия'
@@ -136,11 +126,9 @@ export function OrderDetailPage() {
             <OrderActionsCard order={order} viewer={viewer} actions={actions} />
           </aside>
           <div className='min-w-0 space-y-6'>
-            <Card className='bg-surface rounded-3xl p-5 sm:p-8'>
-              <h2 className='mb-3 text-xl font-extrabold tracking-tight'>
-                Описание задачи
-              </h2>
-              <p className='text-foreground leading-relaxed wrap-anywhere whitespace-pre-wrap'>
+            <Card>
+              <h2 className='mb-3'>Описание задачи</h2>
+              <p className='card-description whitespace-pre-wrap'>
                 {order.description}
               </p>
             </Card>

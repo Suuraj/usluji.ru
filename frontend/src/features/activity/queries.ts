@@ -1,18 +1,19 @@
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
 import { api } from '@/shared/api';
+import { getNextPageParam } from '@/shared/api/pagination';
 import { orderKeys, profileKeys } from '@/shared/api/queryKeys';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/shared/lib/errors';
 
 export const responseKeys = {
   all: ['responses'] as const,
-  myResponses: () => [...responseKeys.all, 'my'] as const,
-  myOffers: () => [...responseKeys.all, 'offers'] as const,
+  counts: ['responses', 'counts'] as const,
   orderResponses: (orderId: string) =>
     [...responseKeys.all, 'order', orderId] as const,
 };
@@ -28,19 +29,27 @@ export function invalidateResponseData(
   ]);
 }
 
-export function useMyResponses(enabled = true) {
+export function useActivityCounts() {
   return useQuery({
-    queryKey: responseKeys.myResponses(),
-    queryFn: () => api.getMyResponses(),
-    enabled,
+    queryKey: responseKeys.counts,
+    queryFn: api.getActivityCounts,
   });
 }
 
-export function useMyOffers(enabled = true) {
-  return useQuery({
-    queryKey: responseKeys.myOffers(),
-    queryFn: () => api.getMyOffers(),
-    enabled,
+const activityLists = {
+  responses: api.getMyResponses,
+  offers: api.getMyOffers,
+  sent: api.getMySentOffers,
+};
+
+export type ActivityList = keyof typeof activityLists;
+
+export function useActivityList(list: ActivityList) {
+  return useInfiniteQuery({
+    queryKey: [...responseKeys.all, list],
+    queryFn: ({ pageParam }) => activityLists[list](pageParam),
+    initialPageParam: 1,
+    getNextPageParam,
   });
 }
 
@@ -63,9 +72,8 @@ export function useUpdateResponseStatus() {
       status: 'accepted' | 'rejected';
       orderId: string;
     }) => api.updateResponseStatus(responseId, status),
-    onSuccess: async (_, { orderId }) => {
-      await invalidateResponseData(queryClient, orderId);
-    },
+    onSettled: (_, _error, { orderId }) =>
+      invalidateResponseData(queryClient, orderId),
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Не удалось обновить отклик'));
     },
@@ -77,11 +85,10 @@ export function useDeleteResponse() {
   return useMutation({
     mutationFn: ({ responseId }: { responseId: string; orderId: string }) =>
       api.deleteResponse(responseId),
-    onSuccess: async (_, { orderId }) => {
-      await invalidateResponseData(queryClient, orderId);
-    },
+    onSettled: (_, _error, { orderId }) =>
+      invalidateResponseData(queryClient, orderId),
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'Не удалось удалить отклик'));
+      toast.error(getErrorMessage(error, 'Не удалось отменить отправку'));
     },
   });
 }

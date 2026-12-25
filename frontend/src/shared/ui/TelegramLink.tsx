@@ -7,20 +7,19 @@ export interface TelegramLinkProps {
 }
 
 export const TelegramLink = ({ username, className }: TelegramLinkProps) => {
-  const normalizedUsername = username?.trim().replace(/^@/, '');
   const icon = <TelegramIcon className='size-full' />;
   const classes = cn(
-    'inline-flex size-12 items-center justify-center rounded-full border border-border bg-background text-[#24A1DE] shadow-sm transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-14',
+    'inline-flex size-10 shrink-0 rounded-full bg-background text-[#2AABEE] transition-opacity hover:opacity-80',
     className,
   );
 
-  return normalizedUsername ? (
+  return username ? (
     <a
-      href={`https://t.me/${encodeURIComponent(normalizedUsername)}`}
+      href={`https://t.me/${username}`}
       target='_blank'
       rel='noopener noreferrer'
-      aria-label={`Открыть Telegram: @${normalizedUsername}`}
-      title={`Открыть Telegram: @${normalizedUsername}`}
+      aria-label={`Открыть Telegram: @${username}`}
+      title={`Открыть Telegram: @${username}`}
       className={classes}
     >
       {icon}

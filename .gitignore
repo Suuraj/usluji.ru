@@ -16,6 +16,7 @@ dist-ssr
 
 # Editor directories and files
 .vscode
+.vite
 .idea
 .DS_Store
 *.suo

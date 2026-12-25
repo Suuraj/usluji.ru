@@ -1,8 +1,11 @@
 package handlers
 
 import (
+	"net/http"
 	"usluji/internal/repository"
 	"usluji/internal/service"
+
+	"github.com/gin-gonic/gin"
 )
 
 type Server struct {
@@ -27,4 +30,15 @@ func NewServer(
 		Profiles:  profiles,
 		Responses: responses,
 	}
+}
+
+func pageNumber(c *gin.Context, page *int) (int, bool) {
+	if page == nil {
+		return 1, true
+	}
+	if *page < 1 || *page > 1_000_000 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid page"})
+		return 0, false
+	}
+	return *page, true
 }

@@ -6,7 +6,7 @@ import { useCatalogParams } from '@/features/catalog/useCatalogParams';
 import { useDocumentTitle } from '@/shared/lib/useDocumentTitle';
 
 export function ProfilesPage() {
-  useDocumentTitle('Исполнители — Услужи');
+  useDocumentTitle('Профили — Услужи');
   const { location } = useLocationContext();
   const params = useCatalogParams('profiles');
   const { sortBy, searchQuery, category, minimum } = params;

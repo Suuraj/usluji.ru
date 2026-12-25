@@ -1,25 +1,23 @@
-import { ArrowDown, LoaderCircle, Send, Star } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { Link } from 'react-router';
-import type { Order, Response } from '@/shared/api';
+import type { Order } from '@/shared/api';
 import { RESPONSE_STATUS_META } from '@/shared/config/response-status';
 import { ROUTES } from '@/shared/config/routes';
 import { formatPrice } from '@/shared/lib/format';
-import { Avatar } from '@/shared/ui/Avatar';
+import { AuthorLink } from './AuthorLink';
 import { Badge } from '@/shared/ui/Badge';
 import { Button, buttonVariants } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
-import { Skeleton } from '@/shared/ui/Skeleton';
-import { StatusBanner } from '@/shared/ui/StatusBanner';
 import { TelegramLink } from '@/shared/ui/TelegramLink';
+
+type MyResponse = NonNullable<Order['my_response']>;
 
 export type OrderViewer =
   | { kind: 'owner' }
   | { kind: 'guest'; from: string }
-  | { kind: 'offer'; offer: Response }
-  | { kind: 'response'; response: Response }
-  | { kind: 'available' }
-  | { kind: 'loading' }
-  | { kind: 'error'; retry: () => void };
+  | { kind: 'offer'; offer: MyResponse }
+  | { kind: 'response'; response: MyResponse }
+  | { kind: 'available' };
 
 export type OrderResponseDecision = 'accepted' | 'rejected';
 
@@ -40,46 +38,18 @@ export function OrderActionsCard({
   viewer: OrderViewer;
   actions: OrderActionCallbacks;
 }) {
-  const authorName = order.user_name || 'Заказчик';
-
   return (
-    <Card className='bg-surface rounded-3xl p-5 sm:p-6'>
+    <Card>
       <p className='text-muted-foreground text-sm font-medium'>Бюджет</p>
-      <p className='mt-1 text-[1.65rem] leading-tight font-extrabold tracking-tight wrap-anywhere'>
+      <p className='mt-1 text-2xl font-bold wrap-anywhere'>
         {formatPrice(order.price) ?? 'По договорённости'}
       </p>
       <div className='mt-4'>
         <OrderAction viewer={viewer} actions={actions} />
       </div>
-      <div className='border-border mt-5 flex items-center gap-3 border-t pt-4'>
-        <Link
-          to={ROUTES.profile(order.user_id)}
-          className='group focus-visible:ring-primary flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:outline-none'
-        >
-          <Avatar
-            src={order.photo_url}
-            name={authorName}
-            className='size-10 shrink-0'
-          />
-          <div className='min-w-0'>
-            <p className='text-muted-foreground text-xs'>Заказчик</p>
-            <p className='group-hover:text-primary truncate text-sm font-bold transition-colors'>
-              {authorName}
-            </p>
-            {order.user_rating != null && (
-              <Badge variant='rating' className='mt-1 gap-1'>
-                <Star aria-hidden='true' className='size-3' />
-                {order.user_rating.toFixed(1)}
-              </Badge>
-            )}
-          </div>
-        </Link>
-        {order.tg_username?.trim() && (
-          <TelegramLink
-            username={order.tg_username}
-            className='size-10 shrink-0 sm:size-10'
-          />
-        )}
+      <div className='mt-5 flex items-center gap-3 border-t pt-4'>
+        <AuthorLink item={order} />
+        {order.tg_username && <TelegramLink username={order.tg_username} />}
       </div>
     </Card>
   );
@@ -106,7 +76,7 @@ function OrderAction({
           }}
         >
           К откликам
-          <ArrowDown aria-hidden='true' className='size-4' />
+          <ArrowDown aria-hidden='true' />
         </Button>
       );
     case 'guest':
@@ -125,7 +95,7 @@ function OrderAction({
         <div className='space-y-3'>
           <p className='text-sm font-bold'>Предложение от заказчика</p>
           <Badge variant={RESPONSE_STATUS_META[viewer.offer.status].tone}>
-            {RESPONSE_STATUS_META[viewer.offer.status].label}
+            {RESPONSE_STATUS_META[viewer.offer.status].offer}
           </Badge>
           {viewer.offer.status === 'pending' && (
             <ResponseDecisionButtons
@@ -141,7 +111,7 @@ function OrderAction({
         <div className='space-y-3'>
           <p className='text-sm font-bold'>Ваш отклик</p>
           <Badge variant={RESPONSE_STATUS_META[viewer.response.status].tone}>
-            {RESPONSE_STATUS_META[viewer.response.status].label}
+            {RESPONSE_STATUS_META[viewer.response.status].apply}
           </Badge>
           <Link
             to={ROUTES.activity + '?tab=responses'}
@@ -168,30 +138,8 @@ function OrderAction({
           disabled={actions.isResponding}
           aria-busy={actions.isResponding}
         >
-          {actions.isResponding ? (
-            <LoaderCircle aria-hidden='true' className='size-4 animate-spin' />
-          ) : (
-            <Send aria-hidden='true' className='size-4' />
-          )}
           {actions.isResponding ? 'Отправляем отклик' : 'Откликнуться'}
         </Button>
-      );
-    case 'loading':
-      return (
-        <div role='status' aria-label='Проверка откликов и предложений'>
-          <Skeleton className='h-10 w-full rounded-xl' />
-        </div>
-      );
-    case 'error':
-      return (
-        <div className='space-y-2'>
-          <StatusBanner variant='danger'>
-            Не удалось проверить ваши отклики и предложения.
-          </StatusBanner>
-          <Button variant='secondary' className='w-full' onClick={viewer.retry}>
-            Повторить попытку
-          </Button>
-        </div>
       );
   }
 }

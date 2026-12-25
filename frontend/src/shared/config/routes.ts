@@ -5,6 +5,8 @@ export const ROUTES = {
   map: '/map',
   orderPattern: '/order/:id',
   order: (id: string) => `/order/${id}`,
+  editOrderPattern: '/order/:id/edit',
+  editOrder: (id: string) => `/order/${id}/edit`,
   profilePattern: '/profile/:id',
   profile: (id: string) => `/profile/${id}`,
   create: '/create',

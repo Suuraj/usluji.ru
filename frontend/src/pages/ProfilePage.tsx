@@ -1,18 +1,10 @@
 import { useState } from 'react';
-import {
-  ArrowUpRight,
-  BriefcaseBusiness,
-  MapPin,
-  Pencil,
-  Send,
-  Star,
-} from 'lucide-react';
+import { BriefcaseBusiness, MapPin } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/useAuth';
 import { OrderCard } from '@/features/catalog/OrderCard';
-import { OrderCardSkeleton } from '@/features/catalog/CatalogCardSkeleton';
-import { useUserOrders } from '@/features/orders/queries';
+import { OrderGridSkeleton } from '@/features/catalog/CatalogCardSkeleton';
 import { OfferOrderModal } from '@/features/profiles/OfferOrderModal';
 import { useOfferToUser, useProfile } from '@/features/profiles/queries';
 import { ROUTES } from '@/shared/config/routes';
@@ -21,10 +13,11 @@ import { Avatar } from '@/shared/ui/Avatar';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Badge } from '@/shared/ui/Badge';
 import { Button, buttonVariants } from '@/shared/ui/Button';
+import { Rating } from '@/shared/ui/Rating';
 import { Card } from '@/shared/ui/Card';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { TelegramIcon } from '@/shared/ui/TelegramIcon';
+import { TelegramLink } from '@/shared/ui/TelegramLink';
 
 export function ProfilePage() {
   const { id = '' } = useParams();
@@ -33,11 +26,7 @@ export function ProfilePage() {
   const { data, isLoading, refetch } = useProfile(id);
   const { profile, orders = [] } = data ?? {};
   const isMe = user?.id === id;
-  const telegramUsername = profile?.tg_username?.trim().replace(/^@/, '');
-  const myOrdersQuery = useUserOrders(
-    user?.id ?? '',
-    Boolean(user && !isMe && isOfferModalOpen),
-  );
+  const telegramUsername = profile?.tg_username;
   const offerMutation = useOfferToUser(id);
   useDocumentTitle(profile ? `${profile.name} — Услужи` : 'Профиль — Услужи');
 
@@ -55,19 +44,16 @@ export function ProfilePage() {
       <BackButton fallbackTo={ROUTES.profiles} />
       {isLoading ? (
         <div role='status' aria-label='Загрузка профиля' className='space-y-5'>
-          <Card className='space-y-4 rounded-3xl p-6 sm:p-8'>
+          <Card className='space-y-4'>
             <Skeleton className='size-20 rounded-full' />
             <Skeleton className='h-9 w-3/5 max-w-64' />
             <Skeleton className='h-5 w-2/5 max-w-40' />
           </Card>
-          <div className='grid gap-4 md:grid-cols-2'>
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-          </div>
+          <OrderGridSkeleton label='Загрузка заказов' />
         </div>
       ) : profile ? (
         <>
-          <Card className='overflow-hidden rounded-3xl p-0 sm:p-0'>
+          <Card className='overflow-hidden p-0 sm:p-0'>
             <div className='bg-accent-soft h-16 sm:h-24' />
             <div className='px-6 pb-6 sm:px-8 sm:pb-8'>
               <Avatar
@@ -77,8 +63,12 @@ export function ProfilePage() {
               />
               <div className='mt-3 flex flex-wrap items-start justify-between gap-5'>
                 <div className='min-w-0 flex-1 basis-52'>
-                  <h1 className='text-foreground text-3xl font-extrabold tracking-tight break-words sm:text-4xl'>
-                    {profile.name}
+                  <h1>
+                    {profile.name}{' '}
+                    <TelegramLink
+                      username={telegramUsername}
+                      className='align-middle'
+                    />
                   </h1>
                   {profile.role && (
                     <p className='text-muted-foreground mt-1 text-base break-words'>
@@ -87,29 +77,15 @@ export function ProfilePage() {
                   )}
                   {(profile.rating != null || profile.address) && (
                     <div className='mt-4 flex flex-wrap gap-2'>
-                      {profile.rating != null && (
-                        <Badge variant='rating' className='gap-1.5'>
-                          <Star aria-hidden='true' className='size-3.5' />
-                          <span className='sr-only'>Рейтинг </span>
-                          {profile.rating.toLocaleString('ru-RU', {
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          })}
-                        </Badge>
-                      )}
+                      <Rating value={profile.rating} />
                       {profile.address && (
-                        <Badge
-                          variant='secondary'
-                          className='max-w-full gap-1.5 whitespace-normal'
-                        >
+                        <span className='card-meta min-w-0 wrap-anywhere'>
                           <MapPin
                             aria-hidden='true'
                             className='size-3.5 shrink-0'
                           />
-                          <span className='min-w-0 break-words'>
-                            {profile.address}
-                          </span>
-                        </Badge>
+                          {profile.address}
+                        </span>
                       )}
                     </div>
                   )}
@@ -120,33 +96,19 @@ export function ProfilePage() {
                       to={ROUTES.settings}
                       className={buttonVariants({ variant: 'secondary' })}
                     >
-                      <Pencil aria-hidden='true' className='size-4' />
                       Редактировать профиль
                     </Link>
                   ) : (
                     <Button onClick={() => setIsOfferModalOpen(true)}>
-                      <Send aria-hidden='true' className='size-4' />
                       Предложить заказ
                     </Button>
-                  )}
-                  {telegramUsername && (
-                    <a
-                      href={`https://t.me/${encodeURIComponent(telegramUsername)}`}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className={buttonVariants({ variant: 'secondary' })}
-                    >
-                      <TelegramIcon className='size-5' />
-                      Telegram
-                      <ArrowUpRight aria-hidden='true' className='size-3.5' />
-                    </a>
                   )}
                 </div>
               </div>
               {profile.description && (
-                <section className='border-border mt-6 border-t pt-6'>
-                  <h2 className='text-foreground text-lg font-bold'>О себе</h2>
-                  <p className='text-muted-foreground mt-2 max-w-prose leading-relaxed break-words whitespace-pre-wrap'>
+                <section className='mt-6 border-t pt-6'>
+                  <h2>О себе</h2>
+                  <p className='card-description mt-2 max-w-prose whitespace-pre-wrap'>
                     {profile.description}
                   </p>
                 </section>
@@ -154,42 +116,32 @@ export function ProfilePage() {
             </div>
           </Card>
           <section aria-labelledby='profile-orders' className='space-y-4'>
-            <h2
-              id='profile-orders'
-              className='text-foreground flex flex-wrap items-center gap-2.5 text-xl font-bold tracking-tight sm:text-2xl'
-            >
+            <h2 id='profile-orders' className='flex items-center gap-2'>
               Актуальные заказы{' '}
               <Badge variant='secondary'>{orders.length}</Badge>
             </h2>
             {orders.length ? (
-              <div className='grid gap-4 md:grid-cols-2'>
+              <div className='card-grid'>
                 {orders.map((order) => (
                   <OrderCard key={order.id} order={order} />
                 ))}
               </div>
             ) : (
               <EmptyState
+                icon={BriefcaseBusiness}
                 message={
                   isMe
                     ? 'У вас пока нет активных заказов.'
                     : 'У этого пользователя пока нет активных заказов.'
                 }
-              >
-                <BriefcaseBusiness
-                  aria-hidden='true'
-                  className='text-primary order-first size-6'
-                />
-              </EmptyState>
+              />
             )}
           </section>
           <OfferOrderModal
             isOpen={isOfferModalOpen}
             onClose={() => setIsOfferModalOpen(false)}
-            orders={myOrdersQuery.data ?? []}
-            isLoading={myOrdersQuery.isLoading}
-            isError={myOrdersQuery.isError}
+            userId={user?.id ?? ''}
             isPending={offerMutation.isPending}
-            onRetry={() => void myOrdersQuery.refetch()}
             onOffer={handleOffer}
           />
         </>

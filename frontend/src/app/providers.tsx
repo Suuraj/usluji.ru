@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useLayoutEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, useLocation, useNavigationType } from 'react-router';
-import { Toaster } from 'sonner';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { SavedContext, useBookmarks } from '@/features/catalog/useSavedOrders';
 import { AuthProvider } from '@/features/auth/AuthContext';
@@ -48,7 +47,6 @@ export function Providers({ children }: { children: ReactNode }) {
           </AuthProvider>
         </BrowserRouter>
       </ErrorBoundary>
-      <Toaster position='top-right' theme='system' richColors />
     </QueryClientProvider>
   );
 }

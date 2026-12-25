@@ -2,10 +2,11 @@ package service
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"usluji/internal/api"
 	"usluji/internal/catalog"
 	"usluji/internal/repository"
+
+	"github.com/google/uuid"
 )
 
 type OrderService struct {
@@ -16,8 +17,12 @@ func NewOrderService(orders repository.OrderRepository) *OrderService {
 	return &OrderService{orders: orders}
 }
 
-func (s *OrderService) CreateOrder(ctx context.Context, userID string, req api.CreateOrderRequest) (string, error) {
+func (s *OrderService) CreateOrder(ctx context.Context, userID string, req api.OrderInput) (string, error) {
 	return s.orders.CreateOrder(ctx, userID, req)
+}
+
+func (s *OrderService) UpdateOrder(ctx context.Context, userID, orderID string, req api.OrderInput) error {
+	return s.orders.UpdateOrder(ctx, userID, orderID, req)
 }
 
 func (s *OrderService) GetOrderByID(ctx context.Context, viewerID, orderID string) (api.Order, error) {

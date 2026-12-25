@@ -109,12 +109,18 @@ export interface paths {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         /** Get order by ID */
         get: operations["getOrder"];
-        put?: never;
+        /**
+         * Replace the editable fields of an order owned by the current user
+         * @description Omitted optional fields are cleared. Returns 404 if the order is missing or belongs to another user.
+         */
+        put: operations["updateOrder"];
         post?: never;
         delete?: never;
         options?: never;
@@ -241,6 +247,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/my/activity-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the current user's orders, applications, received and sent offers */
+        get: operations["getActivityCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my/sent-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List offers sent by the current order owner, newest first */
+        get: operations["getMySentOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/my/offers": {
         parameters: {
             query?: never;
@@ -302,7 +342,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an application submitted by the current user */
+        /** Withdraw an application or offer sent by the current user unless accepted */
         delete: operations["deleteResponse"];
         options?: never;
         head?: never;
@@ -342,6 +382,22 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        ActivityCounts: {
+            orders: number;
+            responses: number;
+            offers: number;
+            sent: number;
+        };
+        /** @enum {string} */
+        ResponseType: "apply" | "offer";
+        /** @enum {string} */
+        ResponseStatus: "pending" | "accepted" | "rejected";
+        MyResponse: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["ResponseType"];
+            status: components["schemas"]["ResponseStatus"];
+        };
         Order: {
             /** Format: uuid */
             id: string;
@@ -352,6 +408,7 @@ export interface components {
             user_rating?: number | null;
             tg_username?: string | null;
             photo_url?: string | null;
+            my_response?: components["schemas"]["MyResponse"];
             title: string;
             description: string;
             /** Format: int64 */
@@ -363,6 +420,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description User fields describe the other party. Telegram contact is available after acceptance. */
         Response: {
             /** Format: uuid */
             id: string;
@@ -376,10 +434,8 @@ export interface components {
             user_rating?: number | null;
             tg_username?: string | null;
             photo_url?: string | null;
-            /** @enum {string} */
-            type: "apply" | "offer";
-            /** @enum {string} */
-            status: "pending" | "accepted" | "rejected";
+            type: components["schemas"]["ResponseType"];
+            status: components["schemas"]["ResponseStatus"];
             /** Format: date-time */
             created_at: string;
         };
@@ -397,7 +453,8 @@ export interface components {
             /** Format: uuid */
             user_id: string;
         };
-        CreateOrderRequest: {
+        /** @description Editable order fields. Supply both coordinates or neither. */
+        OrderInput: {
             title: string;
             description: string;
             /** Format: int64 */
@@ -436,6 +493,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description An application or offer already exists for this order and participant */
+        DuplicateResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Bad request */
         BadRequest: {
             headers: {
@@ -482,7 +548,10 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+        Page: number;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -652,7 +721,8 @@ export interface operations {
                 /** @description distance, date or price_asc/price_desc for orders, distance or rating for profiles */
                 sort?: string;
                 radius?: number;
-                page?: number;
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
             };
             header?: never;
             path?: never;
@@ -669,6 +739,7 @@ export interface operations {
                     "application/json": components["schemas"]["Order"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["InternalServerError"];
         };
     };
@@ -681,7 +752,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateOrderRequest"];
+                "application/json": components["schemas"]["OrderInput"];
             };
         };
         responses: {
@@ -723,6 +794,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    updateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderInput"];
+            };
+        };
+        responses: {
+            /** @description Order updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
     respondToOrder: {
         parameters: {
             query?: never;
@@ -742,6 +841,9 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["DuplicateResponse"];
             500: components["responses"]["InternalServerError"];
         };
     };
@@ -806,7 +908,8 @@ export interface operations {
                 /** @description distance, date or price_asc/price_desc for orders, distance or rating for profiles */
                 sort?: string;
                 radius?: number;
-                page?: number;
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
             };
             header?: never;
             path?: never;
@@ -823,6 +926,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["InternalServerError"];
         };
     };
@@ -855,7 +959,8 @@ export interface operations {
     getUserOrders: {
         parameters: {
             query?: {
-                page?: number;
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
             };
             header?: never;
             path: {
@@ -874,6 +979,7 @@ export interface operations {
                     "application/json": components["schemas"]["Order"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalServerError"];
         };
@@ -903,12 +1009,65 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["DuplicateResponse"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getActivityCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals for all activity tabs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityCounts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getMySentOffers: {
+        parameters: {
+            query?: {
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent offers with recipient details. Defaults to the first page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Response"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalServerError"];
         };
     };
     getMyOffers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -924,13 +1083,17 @@ export interface operations {
                     "application/json": components["schemas"]["Response"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalServerError"];
         };
     };
     getMyResponses: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted. */
+                page?: components["parameters"]["Page"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -946,6 +1109,7 @@ export interface operations {
                     "application/json": components["schemas"]["Response"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalServerError"];
         };
@@ -974,6 +1138,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalServerError"];
         };
     };

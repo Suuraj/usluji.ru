@@ -18,7 +18,7 @@ export const PopoverContent = forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        'border-border bg-surface-elevated text-foreground data-[state=closed]:animate-out data-[state=open]:animate-in shadow-float z-50 max-h-[var(--radix-popover-content-available-height)] min-w-48 overflow-y-auto rounded-2xl border p-5 outline-none',
+        'popup-panel max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-4',
         className,
       )}
     />

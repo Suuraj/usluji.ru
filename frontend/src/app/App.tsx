@@ -1,3 +1,4 @@
+import { Toaster } from 'sonner';
 import { AppShell } from '@/app/layout/AppShell';
 import { PageContainer } from '@/app/layout/PageContainer';
 import { AppRoutes } from '@/app/routes';
@@ -17,6 +18,13 @@ export default function App() {
           <AppRoutes />
         </PageContainer>
       </main>
+      <Toaster
+        position='top-right'
+        closeButton
+        toastOptions={{ closeButtonAriaLabel: 'Закрыть уведомление' }}
+        theme={isDarkMode ? 'dark' : 'light'}
+        richColors
+      />
     </AppShell>
   );
 }

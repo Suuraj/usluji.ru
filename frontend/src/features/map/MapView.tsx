@@ -178,7 +178,7 @@ export function MapView({
         aria-label={
           mode === 'picker'
             ? 'Карта для выбора точки'
-            : 'Карта заказов и исполнителей'
+            : 'Карта заказов и профилей'
         }
         className={`map-canvas map-canvas--${mode} h-full w-full`}
       />

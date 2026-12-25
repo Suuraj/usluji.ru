@@ -1,61 +1,49 @@
 import { Link } from 'react-router';
-import { ArrowUpRight, MapPin, Star } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { Profile } from '@/shared/api';
+import { Rating } from '@/shared/ui/Rating';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Card } from '@/shared/ui/Card';
-import { formatDistance } from '@/shared/lib/format';
 import { ROUTES } from '@/shared/config/routes';
+import { CardLocation } from './CardLocation';
 
 export function ProfileCard({ profile }: { profile: Profile }) {
-  const place = [profile.address, formatDistance(profile.distance)]
-    .filter(Boolean)
-    .join(' · ');
   return (
-    <Link to={ROUTES.profile(profile.id)} className='group min-w-0 rounded-3xl'>
-      <Card className='group-hover:border-primary/25 group-hover:shadow-float flex h-full flex-col gap-4 transition-[box-shadow,border-color]'>
-        <div className='flex items-center gap-3'>
-          <Avatar
-            src={profile.photo_url}
-            name={profile.name}
-            className='size-14 text-xl'
-          />
-          <div className='min-w-0'>
-            <h3 className='group-hover:text-primary truncate text-xl font-bold'>
+    <Card className='catalog-card gap-4'>
+      <div className='flex items-center gap-3'>
+        <Avatar
+          src={profile.photo_url}
+          name={profile.name}
+          className='size-12 text-lg'
+        />
+        <div className='min-w-0'>
+          <h2 className='truncate'>
+            <Link to={ROUTES.profile(profile.id)} className='card-link'>
               {profile.name}
-            </h3>
-            <p className='text-primary text-sm font-medium wrap-anywhere'>
-              {profile.role || 'Исполнитель'}
+            </Link>
+          </h2>
+          {profile.role && (
+            <p className='text-description text-sm font-medium wrap-anywhere'>
+              {profile.role}
             </p>
-          </div>
-          <ArrowUpRight
-            size={20}
-            className='text-muted-foreground group-hover:text-primary ml-auto shrink-0'
-          />
-        </div>
-        <p className='text-muted-foreground line-clamp-3 text-[15px] wrap-anywhere'>
-          {profile.description || 'Профиль пока не заполнен'}
-        </p>
-        <div className='border-border mt-auto flex justify-between gap-2 border-t pt-4 text-sm font-medium'>
-          {profile.rating != null ? (
-            <span className='inline-flex items-center gap-1'>
-              <Star
-                size={16}
-                className='fill-amber-400 text-amber-400'
-                aria-label='Рейтинг'
-              />
-              {profile.rating.toFixed(1)}
-            </span>
-          ) : (
-            <span className='shrink-0'>Без оценок</span>
-          )}
-          {place && (
-            <span className='text-muted-foreground flex min-w-0 items-center gap-1'>
-              <MapPin size={15} className='shrink-0' />
-              <span className='truncate'>{place}</span>
-            </span>
           )}
         </div>
-      </Card>
-    </Link>
+        <ArrowUpRight
+          size={20}
+          className='text-muted-foreground ml-auto shrink-0'
+        />
+      </div>
+      <p className='card-description line-clamp-4'>
+        {profile.description || 'Профиль пока не заполнен'}
+      </p>
+      <div className='card-footer mt-auto justify-between'>
+        {profile.rating != null ? (
+          <Rating value={profile.rating} />
+        ) : (
+          <span className='shrink-0'>Без оценок</span>
+        )}
+        <CardLocation item={profile} />
+      </div>
+    </Card>
   );
 }

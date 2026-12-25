@@ -63,8 +63,16 @@ export const api = {
       }),
     ),
 
-  createOrder: async (data: components['schemas']['CreateOrderRequest']) =>
+  createOrder: async (data: components['schemas']['OrderInput']) =>
     unwrap(await client.POST('/orders', { body: data })),
+
+  updateOrder: async (id: string, data: components['schemas']['OrderInput']) =>
+    checkStatus(
+      await client.PUT('/orders/{id}', {
+        params: { path: { id } },
+        body: data,
+      }),
+    ),
 
   respondToOrder: async (id: string) =>
     checkStatus(
@@ -99,9 +107,19 @@ export const api = {
       }),
     ),
 
-  getMyResponses: async () => unwrap(await client.GET('/my/responses')),
+  getActivityCounts: async () =>
+    unwrap(await client.GET('/my/activity-counts')),
 
-  getMyOffers: async () => unwrap(await client.GET('/my/offers')),
+  getMyResponses: async (page: number) =>
+    unwrap(await client.GET('/my/responses', { params: { query: { page } } })),
+
+  getMyOffers: async (page: number) =>
+    unwrap(await client.GET('/my/offers', { params: { query: { page } } })),
+
+  getMySentOffers: async (page: number) =>
+    unwrap(
+      await client.GET('/my/sent-offers', { params: { query: { page } } }),
+    ),
 
   getOrderResponses: async (id: string) =>
     unwrap(

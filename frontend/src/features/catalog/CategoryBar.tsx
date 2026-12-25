@@ -25,7 +25,7 @@ export function CategoryBar({ params }: { params: CatalogParams }) {
     <div
       role='group'
       aria-label='Категории'
-      className='-mx-4 mt-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 min-[1140px]:gap-2 sm:-mx-1 sm:mt-5 sm:px-1 lg:gap-1.5 xl:gap-2.5'
+      className='-mx-4 mt-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:-mx-1 sm:px-1 xl:gap-2.5'
     >
       {[allCategories, ...categories].map(({ id, label, Icon }, i) => (
         <button
@@ -34,11 +34,11 @@ export function CategoryBar({ params }: { params: CatalogParams }) {
           type='button'
           aria-pressed={params.category === id}
           className={cn(
-            'inline-flex min-h-11 shrink-0 grow items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors min-[1140px]:gap-2 min-[1140px]:px-2.5 min-[1140px]:text-sm lg:gap-1 lg:px-2 lg:text-[13px] xl:px-4',
+            'inline-flex min-h-11 shrink-0 grow items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors lg:max-xl:gap-1 lg:max-xl:px-2 lg:max-xl:text-[13px]',
             i > visibleOnTablet && 'sm:max-lg:hidden',
             params.category === id
-              ? 'bg-foreground border-foreground text-background'
-              : 'bg-surface text-foreground border-border hover:border-primary/50 hover:text-primary',
+              ? 'bg-foreground border-foreground text-background dark:bg-accent-soft dark:border-primary/40 dark:text-primary'
+              : 'bg-surface text-description hover:border-primary/50 hover:text-primary',
           )}
           onClick={() =>
             params.onCategoryChange(params.category === id ? '' : id)
@@ -56,7 +56,7 @@ export function CategoryBar({ params }: { params: CatalogParams }) {
             variant={selected ? 'primary' : 'outline'}
           >
             {selected?.label ?? 'Ещё'}
-            <ChevronDown size={16} />
+            <ChevronDown />
           </Button>
         }
       >
@@ -71,8 +71,8 @@ export function CategoryBar({ params }: { params: CatalogParams }) {
               onValueChange={params.onCategoryChange}
             >
               {more.map(({ label, id, Icon }) => (
-                <DropdownMenuRadioItem key={id} value={id} className='gap-2'>
-                  <Icon size={16} />
+                <DropdownMenuRadioItem key={id} value={id}>
+                  <Icon />
                   {label}
                 </DropdownMenuRadioItem>
               ))}

@@ -23,7 +23,7 @@ export const Field = ({
 }) => (
   <div className={cn('flex w-full flex-col gap-2', className)}>
     {label && (
-      <label htmlFor={id} className='text-foreground text-sm font-semibold'>
+      <label htmlFor={id} className='text-sm font-semibold'>
         {label}
       </label>
     )}

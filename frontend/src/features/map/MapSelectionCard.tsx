@@ -5,13 +5,12 @@ import {
   ChevronRight,
   ArrowUpRight,
   Briefcase,
-  Star,
   X,
 } from 'lucide-react';
-import { formatDistance, formatPrice } from '@/shared/lib/format';
+import { formatPlace, formatPrice } from '@/shared/lib/format';
+import { Rating } from '@/shared/ui/Rating';
 import { Avatar } from '@/shared/ui/Avatar';
-import { Button } from '@/shared/ui/Button';
-import { buttonVariants } from '@/shared/ui/Button';
+import { Button, buttonVariants } from '@/shared/ui/Button';
 import type { MapSelection } from '@/features/map/MapView';
 import { ROUTES } from '@/shared/config/routes';
 
@@ -43,7 +42,7 @@ export function MapSelectionCard({
             onClose();
           }
         }}
-        className='border-border bg-surface pointer-events-auto rounded-2xl border p-4 shadow-xl'
+        className='popup-panel pointer-events-auto p-4'
       >
         {items.length > 1 && (
           <div className='mb-1 flex items-center justify-between text-sm font-medium'>
@@ -55,7 +54,7 @@ export function MapSelectionCard({
                 setCurrent((index + items.length - 1) % items.length)
               }
             >
-              <ChevronLeft size={17} />
+              <ChevronLeft />
             </Button>
             <span aria-live='polite'>
               {index + 1} из {items.length}
@@ -66,7 +65,7 @@ export function MapSelectionCard({
               aria-label='Следующая карточка'
               onClick={() => setCurrent((index + 1) % items.length)}
             >
-              <ChevronRight size={17} />
+              <ChevronRight />
             </Button>
           </div>
         )}
@@ -75,7 +74,7 @@ export function MapSelectionCard({
             <Avatar
               src={selection.item.photo_url}
               name={selection.item.name}
-              className='size-11 shrink-0'
+              className='size-11'
             />
           ) : (
             <span className='bg-accent-soft text-primary grid size-11 shrink-0 place-items-center rounded-xl'>
@@ -85,7 +84,7 @@ export function MapSelectionCard({
           <div className='min-w-0 flex-1'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <p className='text-muted-foreground text-xs font-bold'>
-                {selection.type === 'order' ? 'Заказ' : 'Исполнитель'}
+                {selection.type === 'order' ? 'Заказ' : 'Профиль'}
               </p>
               <Button
                 variant='ghost'
@@ -94,52 +93,31 @@ export function MapSelectionCard({
                 aria-label='Закрыть карточку'
                 className='size-8'
               >
-                <X aria-hidden='true' className='size-4' />
+                <X aria-hidden='true' />
               </Button>
             </div>
-            <h2
-              id='map-selection-title'
-              className='text-foreground mt-1 truncate font-bold'
-            >
+            <h2 id='map-selection-title' className='mt-1 truncate text-base'>
               {selection.type === 'order'
                 ? selection.item.title
                 : selection.item.name}
             </h2>
-            {selection.type === 'order' ? (
-              <>
-                <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
-                  {[
-                    selection.item.address,
-                    formatDistance(selection.item.distance),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || selection.item.description}
-                </p>
-                <p className='text-foreground mt-2 text-sm font-semibold'>
-                  {formatPrice(selection.item.price) ?? 'По договорённости'}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
-                  {[
-                    selection.item.role || 'Исполнитель',
+            <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
+              {selection.type === 'order'
+                ? formatPlace(selection.item) || selection.item.description
+                : [
+                    selection.item.role,
                     selection.item.address || selection.item.description,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
-                </p>
-                {selection.item.rating != null && (
-                  <p className='text-foreground mt-2 text-sm font-semibold'>
-                    <Star
-                      aria-hidden='true'
-                      className='fill-warning text-warning mr-1 inline size-4'
-                    />
-                    {selection.item.rating.toFixed(1)}
-                  </p>
-                )}
-              </>
-            )}
+            </p>
+            <div className='mt-2 text-sm font-semibold'>
+              {selection.type === 'order' ? (
+                (formatPrice(selection.item.price) ?? 'По договорённости')
+              ) : (
+                <Rating value={selection.item.rating} />
+              )}
+            </div>
           </div>
         </div>
         <Link
@@ -153,7 +131,7 @@ export function MapSelectionCard({
           })}
         >
           Открыть {selection.type === 'order' ? 'заказ' : 'профиль'}
-          <ArrowUpRight aria-hidden='true' className='size-4' />
+          <ArrowUpRight aria-hidden='true' />
         </Link>
       </section>
     </div>

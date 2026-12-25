@@ -4,14 +4,40 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"usluji/internal/api"
 	"usluji/internal/repository"
 	"usluji/internal/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+func TestUpdateOrderRejectsInvalidInput(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, body := range []string{
+		`{}`,
+		`{"title":"  ","description":"text"}`,
+		`{"title":"title","description":"  "}`,
+		`{"title":"` + strings.Repeat("я", 101) + `","description":"text"}`,
+		`{"title":"title","description":"text","price":0}`,
+		`{"title":"title","description":"text","price":1.5}`,
+		`{"title":"title","description":"text","lng":12}`,
+		`{"title":"title","description":"text","lat":91,"lng":12}`,
+		`{"title":"title","description":"text","lat":45,"lng":-181}`,
+	} {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Set("userID", uuid.NewString())
+		ctx.Request = httptest.NewRequest(http.MethodPut, "/", strings.NewReader(body))
+		new(Server).UpdateOrder(ctx, uuid.New())
+		if recorder.Code != http.StatusBadRequest {
+			t.Errorf("status = %d for %s", recorder.Code, body)
+		}
+	}
+}
 
 type orderViewerRepository struct {
 	repository.OrderRepository

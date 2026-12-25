@@ -116,7 +116,8 @@
 }
 
 .dark .map-marker--profile {
-  --marker-background: #ffd230;
+  --marker-background: #e7e5e4;
+  --marker-foreground: #292524;
 }
 
 .map-marker svg {

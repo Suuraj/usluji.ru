@@ -48,24 +48,20 @@ export function CatalogToolbar({
   return (
     <>
       <div
-        className='mt-4 mb-3 flex items-center justify-between gap-2 sm:mt-6 sm:mb-4'
+        className='mt-4 mb-3 flex items-center justify-between gap-2 sm:mt-5 sm:mb-4'
         id='catalog-results'
         tabIndex={-1}
       >
-        <h2
-          className='flex items-center gap-2.5 text-xl font-bold sm:text-[28px]'
+        <h1
+          className='flex items-center gap-2.5 text-2xl font-bold sm:text-3xl'
           aria-live='polite'
         >
-          {params.searchQuery
-            ? 'Результаты'
-            : profiles
-              ? 'Исполнители'
-              : 'Лента заказов'}
-          <span className='text-muted-foreground text-[15px] font-medium tracking-normal sm:text-lg'>
+          {params.searchQuery ? 'Результаты' : profiles ? 'Профили' : 'Заказы'}
+          <span className='text-muted-foreground text-sm font-medium tracking-normal sm:text-lg'>
             {count}
             {hasMore && '+'}
           </span>
-        </h2>
+        </h1>
         <div className='flex items-center gap-1 sm:gap-4'>
           <SortMenu
             activeTab={profiles ? 'profiles' : 'orders'}
@@ -78,12 +74,10 @@ export function CatalogToolbar({
             aria-expanded={open}
             aria-label='Фильтры'
             variant={changed ? 'primary' : 'outline'}
-            className='rounded-xl px-3 font-medium sm:px-4'
-            onClick={() => {
-              setOpen(true);
-            }}
+            className='px-3 font-medium sm:px-4'
+            onClick={() => setOpen(true)}
           >
-            <SlidersHorizontal size={17} />
+            <SlidersHorizontal />
             <span className='hidden sm:inline'>Фильтры</span>
             {changed > 0 && changed}
           </Button>

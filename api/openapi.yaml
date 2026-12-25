@@ -9,6 +9,16 @@ servers:
     description: API base path
 
 components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000000
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -88,6 +98,33 @@ components:
           type: string
           format: date-time
 
+    ActivityCounts:
+      type: object
+      required: [orders, responses, offers, sent]
+      properties:
+        orders: { type: integer }
+        responses: { type: integer }
+        offers: { type: integer }
+        sent: { type: integer }
+
+    ResponseType:
+      type: string
+      enum: [apply, offer]
+
+    ResponseStatus:
+      type: string
+      enum: [pending, accepted, rejected]
+
+    MyResponse:
+      type: object
+      required: [id, type, status]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          $ref: '#/components/schemas/ResponseType'
+        status:
+          $ref: '#/components/schemas/ResponseStatus'
+
     Order:
       type: object
       required:
@@ -116,6 +153,8 @@ components:
         photo_url:
           type: string
           nullable: true
+        my_response:
+          $ref: '#/components/schemas/MyResponse'
         title:
           type: string
         description:
@@ -141,6 +180,7 @@ components:
           format: date-time
 
     Response:
+      description: User fields describe the other party. Telegram contact is available after acceptance.
       type: object
       required:
         - id
@@ -174,16 +214,9 @@ components:
           type: string
           nullable: true
         type:
-          type: string
-          enum:
-            - apply
-            - offer
+          $ref: '#/components/schemas/ResponseType'
         status:
-          type: string
-          enum:
-            - pending
-            - accepted
-            - rejected
+          $ref: '#/components/schemas/ResponseStatus'
         created_at:
           type: string
           format: date-time
@@ -219,21 +252,25 @@ components:
           type: string
           format: uuid
 
-    CreateOrderRequest:
+    OrderInput:
       type: object
+      description: Editable order fields. Supply both coordinates or neither.
       required:
         - title
         - description
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 100
         description:
           type: string
+          minLength: 1
           maxLength: 3000
         price:
           type: integer
           format: int64
+          minimum: 1
           nullable: true
         address:
           type: string
@@ -242,10 +279,14 @@ components:
         lat:
           type: number
           format: double
+          minimum: -90
+          maximum: 90
           nullable: true
         lng:
           type: number
           format: double
+          minimum: -180
+          maximum: 180
           nullable: true
 
     CreateOrderResponse:
@@ -320,6 +361,12 @@ components:
             - rejected
 
   responses:
+    DuplicateResponse:
+      description: An application or offer already exists for this order and participant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: Bad request
       content:
@@ -534,11 +581,7 @@ paths:
             type: number
             format: double
             default: 50000
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
+        - $ref: '#/components/parameters/Page'
       responses:
         '200':
           description: List of orders
@@ -548,6 +591,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -563,7 +608,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateOrderRequest'
+              $ref: '#/components/schemas/OrderInput'
       responses:
         '201':
           description: Order created
@@ -579,6 +624,13 @@ paths:
           $ref: '#/components/responses/InternalServerError'
 
   /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
     get:
       summary: Get order by ID
       operationId: getOrder
@@ -586,13 +638,6 @@ paths:
         - Orders
       security:
         - bearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
       responses:
         '200':
           description: Order details
@@ -604,6 +649,31 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+    put:
+      summary: Replace the editable fields of an order owned by the current user
+      description: Omitted optional fields are cleared. Returns 404 if the order is missing or belongs to another user.
+      operationId: updateOrder
+      tags: [Orders]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderInput'
+      responses:
+        '204':
+          description: Order updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /orders/{id}/respond:
     post:
@@ -625,6 +695,12 @@ paths:
           description: Response recorded
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DuplicateResponse'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -727,11 +803,7 @@ paths:
             type: number
             format: double
             default: 50000
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
+        - $ref: '#/components/parameters/Page'
       responses:
         '200':
           description: List of profiles
@@ -741,6 +813,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -791,11 +865,7 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
+        - $ref: '#/components/parameters/Page'
       responses:
         '200':
           description: List of user orders
@@ -805,6 +875,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -840,6 +912,54 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DuplicateResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /my/activity-counts:
+    get:
+      summary: Count the current user's orders, applications, received and sent offers
+      operationId: getActivityCounts
+      tags: [Responses]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Totals for all activity tabs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /my/sent-offers:
+    get:
+      summary: List offers sent by the current order owner, newest first
+      operationId: getMySentOffers
+      tags: [Responses]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Sent offers with recipient details. Defaults to the first page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Response'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -847,6 +967,8 @@ paths:
     get:
       summary: List offers received by the current user
       operationId: getMyOffers
+      parameters:
+        - $ref: '#/components/parameters/Page'
       tags:
         - Responses
       security:
@@ -860,6 +982,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Response'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -869,6 +993,8 @@ paths:
     get:
       summary: List applications sent by the current user
       operationId: getMyResponses
+      parameters:
+        - $ref: '#/components/parameters/Page'
       tags:
         - Responses
       security:
@@ -882,6 +1008,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Response'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -915,12 +1043,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
   /responses/{id}:
     delete:
-      summary: Delete an application submitted by the current user
+      summary: Withdraw an application or offer sent by the current user unless accepted
       operationId: deleteResponse
       tags:
         - Responses

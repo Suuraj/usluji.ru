@@ -31,11 +31,7 @@ const MapPage = lazy(() =>
     default: module.MapPage,
   })),
 );
-const CreateOrderPage = lazy(() =>
-  import('@/pages/CreateOrderPage').then((module) => ({
-    default: module.CreateOrderPage,
-  })),
-);
+const OrderEditorPage = lazy(() => import('@/pages/OrderEditorPage'));
 const SettingsPage = lazy(() =>
   import('@/pages/SettingsPage').then((module) => ({
     default: module.SettingsPage,
@@ -87,14 +83,17 @@ export function AppRoutes() {
             </RequireAuth>
           }
         />
-        <Route
-          path={ROUTES.create}
-          element={
-            <RequireAuth>
-              <CreateOrderPage />
-            </RequireAuth>
-          }
-        />
+        {[ROUTES.create, ROUTES.editOrderPattern].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <RequireAuth>
+                <OrderEditorPage />
+              </RequireAuth>
+            }
+          />
+        ))}
         <Route
           path={ROUTES.settings}
           element={

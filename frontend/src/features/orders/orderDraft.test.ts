@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadDraft, saveDraft } from './orderDraft';
-import { createOrderSchema } from './schemas';
+import { orderSchema } from './schemas';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -36,8 +36,8 @@ it('reports when the browser cannot store a draft', () => {
   expect(loadDraft('one')).toBeNull();
 });
 
-it('normalizes the budget only for publication', () => {
-  const schema = createOrderSchema.shape.price;
+it('normalizes the budget on submission', () => {
+  const schema = orderSchema.shape.price;
   expect(schema.parse('2 500')).toBe(2500);
   expect(schema.parse('')).toBeNull();
   expect(schema.safeParse('1e4').success).toBe(false);

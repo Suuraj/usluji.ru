@@ -1,17 +1,22 @@
 package service
 
 import (
-	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 	"usluji/internal/api"
 	"usluji/internal/auth"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
@@ -23,7 +28,15 @@ func TestTelegramLogin(t *testing.T) {
 	}
 	users := &mockUserRepo{upsertedUserID: uuid.NewString()}
 	svc := NewAuthService(users, auth.NewTokenService([]byte("test")), "12345")
-	svc.verifier = telegramVerifier(svc.clientID, &oidc.StaticKeySet{PublicKeys: []crypto.PublicKey{&key.PublicKey}})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"keys": []any{
+			map[string]string{"alg": "ES256K", "kty": "EC", "crv": "secp256k1"},
+			jose.JSONWebKey{Key: &key.PublicKey, Algorithm: oidc.ES256, Use: "sig"},
+		}})
+	}))
+	defer server.Close()
+	svc.verifier = telegramVerifier(svc.clientID, oidc.NewRemoteKeySet(t.Context(), server.URL))
 	login, ok := svc.StartLogin()
 	if !ok || login.ClientId != "12345" || login.Nonce == "" {
 		t.Fatal("missing login configuration")
@@ -49,6 +62,13 @@ func TestTelegramLogin(t *testing.T) {
 		t.Fatal("unexpected profile write")
 	}
 	req := issue(nil)
+	forged := req
+	parts := strings.Split(req.IdToken, ".")
+	parts[2] = base64.RawURLEncoding.EncodeToString(make([]byte, 64))
+	forged.IdToken = strings.Join(parts, ".")
+	if _, err := svc.AuthenticateTelegram(t.Context(), forged); !errors.Is(err, ErrUnauthorized) {
+		t.Fatal("invalid signature accepted")
+	}
 	res, err := svc.AuthenticateTelegram(t.Context(), req)
 	if err != nil || res.Name != "Иван" || res.Token == "" || res.UserId.String() != users.upsertedUserID {
 		t.Fatalf("login failed: %v", err)

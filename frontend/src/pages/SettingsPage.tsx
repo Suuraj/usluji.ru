@@ -31,7 +31,7 @@ export function SettingsPage() {
         title='Настройки профиля'
         description='Обновите информацию, которую видят другие пользователи.'
       />
-      <Card className='flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:px-7'>
+      <Card className='card-row'>
         <div className='flex min-w-0 flex-1 items-center gap-3'>
           <Avatar
             src={data?.profile.photo_url ?? user.photo_url}
@@ -39,7 +39,7 @@ export function SettingsPage() {
             className='size-14 text-xl'
           />
           <div className='min-w-0'>
-            <p className='text-foreground font-bold break-words'>
+            <p className='font-bold break-words'>
               {data?.profile.name ?? user.name}
             </p>
             {data?.profile.role && (
@@ -54,7 +54,7 @@ export function SettingsPage() {
           to={ROUTES.profile(user.id)}
         >
           Открыть профиль
-          <ArrowUpRight aria-hidden='true' className='size-4' />
+          <ArrowUpRight aria-hidden='true' />
         </Link>
       </Card>
       {data || isLoading ? (
@@ -71,9 +71,9 @@ export function SettingsPage() {
           onAction={() => void refetch()}
         />
       )}
-      <Card className='flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:px-7'>
+      <Card className='card-row'>
         <div>
-          <h2 className='text-foreground text-lg font-bold'>Аккаунт</h2>
+          <h2>Аккаунт</h2>
           <p className='text-muted-foreground mt-1 text-sm'>
             Выйти на этом устройстве
           </p>
@@ -83,7 +83,7 @@ export function SettingsPage() {
           className='text-danger'
           onClick={() => setIsLogoutDialogOpen(true)}
         >
-          <LogOut aria-hidden='true' className='size-4' />
+          <LogOut aria-hidden='true' />
           Выйти
         </Button>
       </Card>

@@ -10,19 +10,17 @@ func setRequiredConfig(t *testing.T) {
 
 func TestTelegramClientID(t *testing.T) {
 	setRequiredConfig(t)
-	t.Setenv("BOT_TOKEN", "123:example")
-	t.Setenv("TELEGRAM_CLIENT_ID", "")
-	cfg, err := Load()
-	if err != nil || cfg.TelegramClientID != "123" {
-		t.Fatal("expected bot ID fallback")
+	for _, id := range []string{"456", "dev"} {
+		t.Setenv("CLIENT_ID", id)
+		cfg, err := Load()
+		if err != nil || cfg.ClientID != id {
+			t.Fatalf("expected CLIENT_ID %q, got error %v", id, err)
+		}
 	}
-	t.Setenv("TELEGRAM_CLIENT_ID", "456")
-	cfg, err = Load()
-	if err != nil || cfg.TelegramClientID != "456" {
-		t.Fatal("expected configured client ID")
-	}
-	t.Setenv("TELEGRAM_CLIENT_ID", "dev")
-	if _, err = Load(); err == nil {
-		t.Fatal("client ID must be numeric")
+	for _, id := range []string{"", "0", "123:example", "invalid"} {
+		t.Setenv("CLIENT_ID", id)
+		if _, err := Load(); err == nil {
+			t.Fatalf("accepted invalid CLIENT_ID %q", id)
+		}
 	}
 }

@@ -92,7 +92,7 @@ export function updateMapMarkers({
         ? `Объектов рядом: ${entries.length}`
         : first.type === 'order'
           ? `Заказ: ${first.item.title}`
-          : `Исполнитель: ${first.item.name}`;
+          : `Профиль: ${first.item.name}`;
     const content =
       entries.length > 1 ? String(entries.length) : icons[first.type];
     const marker = leaflet

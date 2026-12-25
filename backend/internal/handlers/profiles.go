@@ -42,9 +42,9 @@ func (s *Server) GetProfiles(c *gin.Context, params api.GetProfilesParams) {
 	if params.Radius != nil {
 		radius = *params.Radius
 	}
-	page := 1
-	if params.Page != nil {
-		page = *params.Page
+	page, ok := pageNumber(c, params.Page)
+	if !ok {
+		return
 	}
 
 	profiles, err := s.Profiles.ListProfiles(c.Request.Context(), lat, lng, radius, catalog.NewFilters(params.Q, params.Category, params.Sort, params.Min), page)

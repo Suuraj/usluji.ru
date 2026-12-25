@@ -56,12 +56,20 @@ CREATE TABLE IF NOT EXISTS responses (
 
 CREATE INDEX IF NOT EXISTS idx_users_location ON users USING GIST (location);
 CREATE INDEX IF NOT EXISTS idx_orders_location ON orders USING GIST (location);
+CREATE INDEX IF NOT EXISTS idx_orders_owner ON orders(user_id, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_responses_user_type ON responses(user_id, type, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_orders_newest ON orders(created_at DESC, id);
+CREATE INDEX IF NOT EXISTS idx_users_rating ON users(rating DESC NULLS LAST, created_at DESC, id);
 `
 
 func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("parse database config: %w", err)
+	}
+
+	if _, configured := config.ConnConfig.RuntimeParams["jit"]; !configured {
+		config.ConnConfig.RuntimeParams["jit"] = "off"
 	}
 
 	initCtx, cancel := context.WithTimeout(ctx, 10*time.Second)

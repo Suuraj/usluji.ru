@@ -6,69 +6,37 @@ import (
 	"testing"
 	"usluji/internal/api"
 	"usluji/internal/catalog"
+	"usluji/internal/repository"
 
 	"github.com/google/uuid"
 )
 
-type mockOrderRepo struct {
-	existsByIDAndUserID bool
-	existsErr           error
-}
-
-func (m *mockOrderRepo) CreateOrder(ctx context.Context, userID string, req api.CreateOrderRequest) (string, error) {
-	return "", nil
-}
-
-func (m *mockOrderRepo) GetOrderByID(ctx context.Context, viewerID, orderID string) (api.Order, error) {
-	return api.Order{}, nil
-}
-
-func (m *mockOrderRepo) ListOrders(ctx context.Context, lat, lng, radius float64, filters catalog.Filters, limit, offset int) ([]api.Order, error) {
-	return nil, nil
-}
-
-func (m *mockOrderRepo) ListOrdersByUserID(ctx context.Context, userID string, limit, offset int) ([]api.Order, error) {
-	return nil, nil
-}
-
-func (m *mockOrderRepo) ExistsByIDAndUserID(ctx context.Context, orderID, userID string) (bool, error) {
-	return m.existsByIDAndUserID, m.existsErr
-}
-
 type mockResponseRepo struct {
+	repository.ResponseRepository
 	offers         []api.Response
+	sent           []api.Response
 	orderResponses []api.Response
 	myResponses    []api.Response
-	createOfferErr error
 	updateErr      error
-	deleteErr      error
 }
 
-func (m *mockResponseRepo) CreateResponse(ctx context.Context, orderID, userID, responseType string) error {
-	if responseType == "offer" {
-		return m.createOfferErr
-	}
-	return nil
-}
-
-func (m *mockResponseRepo) ListMyOffers(ctx context.Context, userID string) ([]api.Response, error) {
-	return m.offers, nil
+func (m *mockResponseRepo) ListSentOffers(ctx context.Context, userID string, page int) ([]api.Response, error) {
+	return m.sent, nil
 }
 
 func (m *mockResponseRepo) ListOrderResponses(ctx context.Context, ownerID, orderID string) ([]api.Response, error) {
 	return m.orderResponses, nil
 }
 
-func (m *mockResponseRepo) ListMyResponses(ctx context.Context, userID string) ([]api.Response, error) {
+func (m *mockResponseRepo) ListMyResponses(ctx context.Context, userID string, kind api.ResponseType, page *int) ([]api.Response, error) {
+	if kind == api.Offer {
+		return m.offers, nil
+	}
 	return m.myResponses, nil
 }
 
 func (m *mockResponseRepo) UpdateStatus(ctx context.Context, responseID, ownerID string, status api.UpdateResponseStatusRequestStatus) error {
 	return m.updateErr
-}
-
-func (m *mockResponseRepo) DeleteResponse(ctx context.Context, responseID, userID string) error {
-	return m.deleteErr
 }
 
 type mockUserRepo struct {
@@ -132,10 +100,11 @@ func TestResponseService_TgUsernamePrivacy(t *testing.T) {
 
 	repo := &mockResponseRepo{
 		offers:         makeResponses(),
+		sent:           makeResponses(),
 		orderResponses: makeResponses(),
 		myResponses:    makeResponses(),
 	}
-	svc := NewResponseService(repo, &mockOrderRepo{})
+	svc := NewResponseService(repo)
 
 	tests := []struct {
 		name string
@@ -144,8 +113,12 @@ func TestResponseService_TgUsernamePrivacy(t *testing.T) {
 		{
 			name: "ListMyOffers",
 			call: func() ([]api.Response, error) {
-				return svc.ListMyOffers(context.Background(), viewerID.String())
+				return svc.ListMyResponses(t.Context(), viewerID.String(), api.Offer, nil)
 			},
+		},
+		{
+			name: "ListSentOffers",
+			call: func() ([]api.Response, error) { return svc.ListSentOffers(t.Context(), viewerID.String(), 1) },
 		},
 		{
 			name: "ListOrderResponses",
@@ -156,7 +129,7 @@ func TestResponseService_TgUsernamePrivacy(t *testing.T) {
 		{
 			name: "ListMyResponses",
 			call: func() ([]api.Response, error) {
-				return svc.ListMyResponses(context.Background(), viewerID.String())
+				return svc.ListMyResponses(t.Context(), viewerID.String(), api.Apply, nil)
 			},
 		},
 	}
@@ -186,29 +159,9 @@ func TestResponseService_TgUsernamePrivacy(t *testing.T) {
 	}
 }
 
-func TestResponseService_OfferToUserOwnership(t *testing.T) {
-	ctx := context.Background()
-
-	t.Run("forbidden when caller does not own order", func(t *testing.T) {
-		svc := NewResponseService(&mockResponseRepo{}, &mockOrderRepo{existsByIDAndUserID: false})
-		err := svc.CreateOffer(ctx, "user-1", "user-2", "order-1")
-		if !errors.Is(err, ErrForbidden) {
-			t.Fatalf("expected ErrForbidden, got %v", err)
-		}
-	})
-
-	t.Run("allowed when caller owns order", func(t *testing.T) {
-		svc := NewResponseService(&mockResponseRepo{}, &mockOrderRepo{existsByIDAndUserID: true})
-		err := svc.CreateOffer(ctx, "user-1", "user-2", "order-1")
-		if err != nil {
-			t.Fatalf("expected nil error, got %v", err)
-		}
-	})
-}
-
 func TestResponseService_UpdateStatusValidation(t *testing.T) {
 	ctx := context.Background()
-	svc := NewResponseService(&mockResponseRepo{}, &mockOrderRepo{})
+	svc := NewResponseService(&mockResponseRepo{})
 
 	if err := svc.UpdateStatus(ctx, "resp-1", "owner-1", "invalid"); !errors.Is(err, ErrInvalidStatus) {
 		t.Fatalf("expected ErrInvalidStatus, got %v", err)
@@ -219,8 +172,4 @@ func TestResponseService_UpdateStatusValidation(t *testing.T) {
 	if err := svc.UpdateStatus(ctx, "resp-1", "owner-1", api.UpdateResponseStatusRequestStatusRejected); err != nil {
 		t.Fatalf("expected nil error for rejected, got %v", err)
 	}
-}
-
-func (m *mockOrderRepo) LookupOrders(ctx context.Context, ids []uuid.UUID) ([]api.Order, error) {
-	return nil, nil
 }

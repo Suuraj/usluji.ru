@@ -27,7 +27,7 @@ export const Modal = ({
     }}
   >
     <Dialog.Portal>
-      <Dialog.Overlay className='fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm' />
+      <Dialog.Overlay className='fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-sm' />
       <Dialog.Content
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
@@ -37,19 +37,17 @@ export const Modal = ({
           }
         }}
         className={cn(
-          'border-border bg-surface-elevated text-foreground shadow-float fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border p-5 focus:outline-none sm:p-6',
+          'popup-panel fixed top-1/2 left-1/2 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-1/2 overflow-y-auto rounded-3xl p-5 sm:p-6',
           className,
         )}
       >
         <div className='mb-5 flex items-center justify-between gap-4'>
-          <Dialog.Title
-            className={cn('text-xl font-bold', !title && 'sr-only')}
-          >
+          <Dialog.Title className={title ? undefined : 'sr-only'}>
             {title ?? 'Диалоговое окно'}
           </Dialog.Title>
           <Dialog.Close
             aria-label='Закрыть'
-            className='text-muted-foreground hover:bg-surface-muted hover:text-foreground focus-visible:ring-ring inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none'
+            className='icon-button text-muted-foreground size-9'
           >
             <X aria-hidden='true' className='size-4' />
           </Dialog.Close>

@@ -10,7 +10,7 @@ import {
   orderKeys,
   type GeoListParams,
 } from '@/shared/api/queryKeys';
-import { invalidateResponseData } from '@/features/activity/queries';
+import { responseKeys } from '@/features/activity/queries';
 import { getNextPageParam } from '@/shared/api/pagination';
 import { getErrorMessage } from '@/shared/lib/errors';
 import { toast } from 'sonner';
@@ -55,8 +55,8 @@ export function useOfferToUser(profileId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (orderId: string) => api.offerToUser(profileId, orderId),
-    onSuccess: async (_, orderId) => {
-      await invalidateResponseData(queryClient, orderId);
+    onSuccess: () => {
+      return queryClient.invalidateQueries({ queryKey: responseKeys.all });
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Не удалось предложить заказ'));

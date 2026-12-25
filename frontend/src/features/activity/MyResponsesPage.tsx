@@ -1,106 +1,126 @@
-import { Send } from 'lucide-react';
+import { Inbox, MessageSquare, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { Response } from '@/shared/api';
-import { useDeleteResponse, useMyResponses } from '@/features/activity/queries';
-import { ActivityResponseCard } from '@/features/activity/ActivityResponseCard';
+import { ROUTES } from '@/shared/config/routes';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ActivityGrid } from './ActivityGrid';
+import { ActivityResponseCard } from './ActivityResponseCard';
+import {
+  type ActivityList,
+  useActivityList,
+  useDeleteResponse,
+  useUpdateResponseStatus,
+} from './queries';
 import {
   activityResponseConfirmation,
   type ActivityResponseAction,
-} from '@/features/activity/response-action';
-import { OrderCardSkeleton } from '@/features/catalog/CatalogCardSkeleton';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { ROUTES } from '@/shared/config/routes';
+} from './response-action';
 
-export function MyResponsesPage({ enabled = true }: { enabled?: boolean }) {
+const emptyStates = {
+  offers: {
+    icon: Inbox,
+    title: 'Пока нет входящих предложений',
+    message: 'Здесь появятся заказы, которые вам предложат напрямую.',
+    actionLabel: 'Открыть мой профиль',
+  },
+  sent: {
+    icon: Send,
+    title: 'Пока нет исходящих предложений',
+    message:
+      'Откройте нужный профиль, нажмите «Предложить заказ» и выберите один из своих заказов.',
+    actionLabel: 'Найти профиль',
+  },
+  responses: {
+    icon: MessageSquare,
+    title: 'Вы пока не откликались на заказы',
+    message: 'Найдите дело, с которым можете помочь, и отправьте отклик.',
+    actionLabel: 'Найти заказы',
+  },
+};
+
+export function MyResponsesPage({
+  list,
+  userId,
+  total,
+}: {
+  list: ActivityList;
+  userId: string;
+  total?: number;
+}) {
   const navigate = useNavigate();
-  const {
-    data: responses = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useMyResponses(enabled);
-  const deleteMutation = useDeleteResponse();
-  const [pendingAction, setPendingAction] = useState<{
+  const query = useActivityList(list);
+  const remove = useDeleteResponse();
+  const update = useUpdateResponseStatus();
+  const busy = remove.isPending || update.isPending;
+  const [pending, setPending] = useState<{
     response: Response;
     action: ActivityResponseAction;
   } | null>(null);
-
-  const confirmAction = () => {
-    if (!pendingAction) return;
-    deleteMutation.mutate(
-      {
-        responseId: pendingAction.response.id,
-        orderId: pendingAction.response.order_id,
-      },
-      {
-        onSuccess: () => {
-          setPendingAction(null);
-          toast.success('Отклик отменён');
-        },
-      },
-    );
+  const destination = {
+    offers: ROUTES.profile(userId),
+    sent: ROUTES.profiles,
+    responses: ROUTES.orders,
   };
+  const confirmation = pending && activityResponseConfirmation[pending.action];
 
-  if (isLoading)
-    return (
-      <div
-        role='status'
-        aria-label='Загрузка откликов'
-        className='grid gap-4 md:grid-cols-2'
-      >
-        {Array.from({ length: 2 }, (_, index) => (
-          <OrderCardSkeleton key={index} />
-        ))}
-      </div>
-    );
-  if (isError)
-    return (
-      <EmptyState
-        message='Не удалось загрузить отклики'
-        actionLabel='Повторить'
-        onAction={() => void refetch()}
-      />
-    );
-  if (responses.length === 0)
-    return (
-      <EmptyState
-        title='Вы пока не откликались на заказы'
-        message='Найдите дело, с которым можете помочь, и отправьте отклик.'
-        actionLabel='Найти заказы'
-        onAction={() => navigate(ROUTES.orders)}
-      >
-        <span className='bg-accent-soft text-primary order-first grid size-12 place-items-center rounded-2xl'>
-          <Send aria-hidden='true' className='size-5' />
-        </span>
-      </EmptyState>
-    );
+  function confirm() {
+    if (!pending || !confirmation || busy) return;
+    const { response, action } = pending;
+    const ids = { responseId: response.id, orderId: response.order_id };
+    const callbacks = {
+      onSettled: () => setPending(null),
+      onSuccess: () => toast.success(confirmation.success),
+    };
+    if (action === 'cancel' || action === 'withdraw') {
+      remove.mutate(ids, callbacks);
+    } else {
+      update.mutate(
+        { ...ids, status: action === 'accept' ? 'accepted' : 'rejected' },
+        callbacks,
+      );
+    }
+  }
 
   return (
     <>
-      <div className='grid gap-4 md:grid-cols-2'>
-        {responses.map((response) => (
+      <ActivityGrid
+        query={query}
+        total={total}
+        empty={
+          <EmptyState
+            {...emptyStates[list]}
+            onAction={() => navigate(destination[list])}
+          />
+        }
+      >
+        {(response) => (
           <ActivityResponseCard
             key={response.id}
             response={response}
-            mode='response'
-            isPending={deleteMutation.isPending}
-            onAction={(action) => setPendingAction({ response, action })}
+            list={list}
+            isPending={busy}
+            onAction={(action) => setPending({ response, action })}
           />
-        ))}
-      </div>
-      <ConfirmDialog
-        isOpen={pendingAction !== null}
-        onClose={() => setPendingAction(null)}
-        onConfirm={confirmAction}
-        title={activityResponseConfirmation.cancel.title}
-        description='Заказчик больше не увидит этот отклик.'
-        confirmLabel={activityResponseConfirmation.cancel.label}
-        cancelLabel='Оставить отклик'
-        isPending={deleteMutation.isPending}
-      />
+        )}
+      </ActivityGrid>
+      {pending && confirmation && (
+        <ConfirmDialog
+          isOpen
+          onClose={() => {
+            if (!busy) setPending(null);
+          }}
+          onConfirm={confirm}
+          title={confirmation.title}
+          description={confirmation.description}
+          confirmLabel={confirmation.label}
+          confirmVariant={pending.action === 'accept' ? 'primary' : 'danger'}
+          cancelLabel='Назад'
+          isPending={busy}
+        />
+      )}
     </>
   );
 }

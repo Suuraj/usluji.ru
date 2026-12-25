@@ -35,21 +35,21 @@ export function LocationControls({ compact = false }: { compact?: boolean }) {
         <Button
           variant={compact ? 'ghost' : 'secondary'}
           className={cn(
-            'max-w-full min-w-0 font-semibold',
+            'max-w-full min-w-0',
             compact
-              ? 'max-w-full gap-1 px-0 hover:bg-transparent md:gap-1.5 md:px-1'
+              ? 'gap-1 px-0 hover:bg-transparent max-[375px]:text-[13px] md:gap-1.5 md:px-1'
               : 'rounded-full',
           )}
           aria-label={`Место поиска: ${location.label}, радиус ${location.radius} км`}
         >
-          <MapPin aria-hidden='true' className='text-primary size-4 shrink-0' />
+          <MapPin aria-hidden='true' className='text-primary' />
           <span className='min-w-0 truncate'>
             {location.label}
             {!compact && ` · ${location.radius} км`}
           </span>
           <ChevronDown
             aria-hidden='true'
-            className='text-muted-foreground size-3.5 shrink-0'
+            className='text-muted-foreground max-[375px]:hidden'
           />
         </Button>
       }
@@ -60,14 +60,11 @@ export function LocationControls({ compact = false }: { compact?: boolean }) {
           <PopoverContent
             align='start'
             sideOffset={10}
-            collisionPadding={12}
             aria-label='Место поиска'
-            className='max-h-[var(--radix-popover-content-available-height)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl p-4'
+            className='w-[min(21rem,calc(100vw-1.5rem))]'
           >
             <fieldset className='min-w-0'>
-              <legend className='text-foreground mb-2 font-semibold'>
-                Город
-              </legend>
+              <legend className='mb-2 font-semibold'>Город</legend>
               <div className='grid gap-1'>
                 {presetLocations.map((preset) => {
                   const selected =
@@ -90,18 +87,14 @@ export function LocationControls({ compact = false }: { compact?: boolean }) {
                       )}
                     >
                       {preset.label}
-                      {selected && (
-                        <Check aria-hidden='true' className='size-4 shrink-0' />
-                      )}
+                      {selected && <Check aria-hidden='true' />}
                     </Button>
                   );
                 })}
               </div>
             </fieldset>
-            <div className='border-border mt-4 space-y-3 border-t pt-4'>
-              <p className='text-foreground text-sm font-semibold'>
-                Радиус поиска
-              </p>
+            <div className='mt-4 space-y-3 border-t pt-4'>
+              <p className='text-sm font-semibold'>Радиус поиска</p>
               <SegmentedControl
                 ariaLabel='Радиус поиска'
                 value={String(location.radius)}
@@ -120,10 +113,7 @@ export function LocationControls({ compact = false }: { compact?: boolean }) {
                 disabled={isLocating}
                 className='w-full'
               >
-                <LocateFixed
-                  aria-hidden='true'
-                  className='text-primary size-4'
-                />
+                <LocateFixed aria-hidden='true' className='text-primary' />
                 <span aria-live='polite'>
                   {isLocating ? 'Определяем…' : 'Моё местоположение'}
                 </span>

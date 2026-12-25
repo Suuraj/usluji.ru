@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { BriefcaseBusiness, Check, Plus, Send } from 'lucide-react';
+import { BriefcaseBusiness, Check } from 'lucide-react';
 import { Link } from 'react-router';
-import type { Order } from '@/shared/api';
+import { useUserOrders } from '@/features/orders/queries';
+import { LoadMore } from '@/shared/ui/LoadMore';
 import { ROUTES } from '@/shared/config/routes';
 import { cn } from '@/shared/lib/cn';
 import { formatDate, formatPrice } from '@/shared/lib/format';
+import { EmptyState } from '@/shared/ui/EmptyState';
 import { Button, buttonVariants } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -12,12 +14,9 @@ import { StatusBanner } from '@/shared/ui/StatusBanner';
 
 type OfferOrderModalProps = {
   isOpen: boolean;
-  orders: Order[];
-  isLoading: boolean;
-  isError: boolean;
+  userId: string;
   isPending: boolean;
   onClose: () => void;
-  onRetry: () => void;
   onOffer: (orderId: string) => void;
 };
 
@@ -43,17 +42,16 @@ export function OfferOrderModal({
 }
 
 function OfferOrderForm({
-  orders,
-  isLoading,
-  isError,
+  userId,
   isPending,
   onClose,
-  onRetry,
   onOffer,
 }: Omit<OfferOrderModalProps, 'isOpen'>) {
   const [selectedId, setSelectedId] = useState('');
 
-  if (isLoading) {
+  const query = useUserOrders(userId);
+
+  if (query.isPending) {
     return (
       <div
         role='status'
@@ -65,31 +63,31 @@ function OfferOrderForm({
       </div>
     );
   }
-  if (isError) {
+  if (!query.data) {
     return (
       <div className='space-y-4'>
         <StatusBanner variant='danger'>
           Не удалось загрузить ваши заказы.
         </StatusBanner>
-        <Button variant='secondary' onClick={onRetry}>
+        <Button variant='secondary' onClick={() => void query.refetch()}>
           Повторить
         </Button>
       </div>
     );
   }
+  const orders = query.data.pages.flat();
   if (orders.length === 0) {
     return (
-      <div className='bg-surface-muted flex flex-col items-center gap-3 rounded-2xl p-6 text-center'>
-        <BriefcaseBusiness aria-hidden='true' className='text-primary size-6' />
-        <p className='text-foreground font-bold'>У вас пока нет заказов</p>
-        <p className='text-muted-foreground text-sm'>
-          Создайте заказ, чтобы предложить его исполнителю.
-        </p>
+      <EmptyState
+        icon={BriefcaseBusiness}
+        title='У вас пока нет заказов'
+        message='Создайте заказ, чтобы отправить предложение.'
+        className='border-0 py-4 shadow-none sm:py-4'
+      >
         <Link to={ROUTES.create} onClick={onClose} className={buttonVariants()}>
-          <Plus aria-hidden='true' className='size-4' />
           Создать заказ
         </Link>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -116,10 +114,10 @@ function OfferOrderForm({
                 onChange={() => setSelectedId(order.id)}
                 className='peer sr-only'
               />
-              <span className='border-border bg-surface-muted hover:border-primary peer-checked:border-primary peer-checked:bg-accent-soft peer-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors peer-focus-visible:ring-2 peer-disabled:cursor-wait'>
+              <span className='bg-surface-muted hover:border-primary peer-checked:border-primary peer-checked:bg-accent-soft peer-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors peer-focus-visible:ring-2 peer-disabled:cursor-wait'>
                 <span
                   className={cn(
-                    'border-border bg-surface mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border',
+                    'bg-surface mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border',
                     selectedId === order.id &&
                       'border-primary bg-primary text-primary-foreground',
                   )}
@@ -129,7 +127,7 @@ function OfferOrderForm({
                   )}
                 </span>
                 <span className='min-w-0'>
-                  <span className='text-foreground block text-sm font-bold break-words'>
+                  <span className='block text-sm font-bold break-words'>
                     {order.title}
                   </span>
                   <span className='text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs'>
@@ -142,6 +140,7 @@ function OfferOrderForm({
               </span>
             </label>
           ))}
+          <LoadMore query={query} />
         </div>
       </fieldset>
       <div className='mt-5 flex flex-wrap justify-end gap-2'>
@@ -149,7 +148,6 @@ function OfferOrderForm({
           Отмена
         </Button>
         <Button type='submit' disabled={!selectedOrder || isPending}>
-          <Send aria-hidden='true' className='size-4' />
           {isPending ? 'Отправляем…' : 'Отправить предложение'}
         </Button>
       </div>

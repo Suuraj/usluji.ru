@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useBack } from '@/shared/lib/useBack';
 import { Button } from '@/shared/ui/Button';
 
 export interface BackButtonProps {
@@ -11,19 +11,15 @@ export function BackButton({
   fallbackTo,
   children = 'Назад',
 }: BackButtonProps) {
-  const navigate = useNavigate();
+  const goBack = useBack(fallbackTo);
 
   return (
     <Button
       variant='ghost'
-      onClick={() =>
-        window.history.state?.idx > 0
-          ? navigate(-1)
-          : navigate(fallbackTo, { replace: true })
-      }
+      onClick={goBack}
       className='text-muted-foreground hover:text-foreground mb-3 -ml-3 px-3'
     >
-      <ArrowLeft aria-hidden='true' className='size-4' />
+      <ArrowLeft aria-hidden='true' />
       {children}
     </Button>
   );

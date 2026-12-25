@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createOrderSchema } from '@/features/orders/schemas';
+import { orderSchema } from '@/features/orders/schemas';
 
-describe('createOrderSchema', () => {
+describe('orderSchema', () => {
   it('trims required text and converts an empty optional address to null', () => {
-    const result = createOrderSchema.safeParse({
+    const result = orderSchema.safeParse({
       title: '  Починить кран  ',
       description: '  Течет вода  ',
       address: '   ',
@@ -21,18 +21,17 @@ describe('createOrderSchema', () => {
 
   it('rejects blank titles and non-positive or fractional prices', () => {
     expect(
-      createOrderSchema.safeParse({ title: ' ', description: 'Описание' })
-        .success,
+      orderSchema.safeParse({ title: ' ', description: 'Описание' }).success,
     ).toBe(false);
     expect(
-      createOrderSchema.safeParse({
+      orderSchema.safeParse({
         title: 'Заказ',
         description: 'Описание',
         price: 0,
       }).success,
     ).toBe(false);
     expect(
-      createOrderSchema.safeParse({
+      orderSchema.safeParse({
         title: 'Заказ',
         description: 'Описание',
         price: 1.5,

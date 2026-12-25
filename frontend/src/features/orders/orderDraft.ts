@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CreateOrderFormValues } from './schemas';
+import type { OrderFormValues } from './schemas';
 
 const draftSchema = z.object({
   title: z.string(),
@@ -20,7 +20,7 @@ export function loadDraft(key: string) {
   }
 }
 
-export function saveDraft(key: string, values: CreateOrderFormValues | null) {
+export function saveDraft(key: string, values: OrderFormValues | null) {
   try {
     if (
       values &&

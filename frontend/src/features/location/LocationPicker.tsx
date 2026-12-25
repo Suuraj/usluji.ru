@@ -53,7 +53,7 @@ export function LocationPicker({
   };
 
   return (
-    <div className='border-border bg-surface-muted space-y-3 rounded-2xl border p-3.5 sm:p-4'>
+    <div className='bg-surface-muted space-y-3 rounded-2xl border p-3.5 sm:p-4'>
       <div className='flex min-h-9 items-center gap-2'>
         <MapPin aria-hidden='true' className='text-primary size-4 shrink-0' />
         <div className='min-w-0 flex-1' aria-live='polite'>
@@ -75,7 +75,7 @@ export function LocationPicker({
             title='Убрать точку с карты'
             className='shrink-0'
           >
-            <X aria-hidden='true' className='size-4' />
+            <X aria-hidden='true' />
           </Button>
         )}
       </div>
@@ -94,7 +94,7 @@ export function LocationPicker({
               : 'Указать на карте'}
           <ChevronDown
             aria-hidden='true'
-            className={isMapOpen ? 'size-4 rotate-180' : 'size-4'}
+            className={isMapOpen ? 'rotate-180' : undefined}
           />
         </Button>
         <Button
@@ -105,9 +105,9 @@ export function LocationPicker({
           aria-busy={isLocating}
         >
           {isLocating ? (
-            <LoaderCircle aria-hidden='true' className='size-4 animate-spin' />
+            <LoaderCircle aria-hidden='true' className='animate-spin' />
           ) : (
-            <LocateFixed aria-hidden='true' className='size-4' />
+            <LocateFixed aria-hidden='true' />
           )}
           {isLocating ? 'Определяем…' : 'Моё местоположение'}
         </Button>
@@ -120,7 +120,7 @@ export function LocationPicker({
           <p className='text-muted-foreground text-sm'>
             Нажмите на карту, чтобы поставить точку.
           </p>
-          <div className='border-border isolate h-64 overflow-hidden rounded-xl border sm:h-72'>
+          <div className='isolate h-64 overflow-hidden rounded-xl border sm:h-72'>
             <MapView
               mode='picker'
               center={center}

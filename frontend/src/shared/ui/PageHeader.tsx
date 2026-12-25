@@ -26,9 +26,7 @@ export function PageHeader({
     >
       <div>
         {backTo && <BackButton fallbackTo={backTo} />}
-        <h1 className='text-foreground text-3xl font-bold md:text-4xl'>
-          {title}
-        </h1>
+        <h1>{title}</h1>
         {description && (
           <p className='text-muted-foreground mt-1 text-sm'>{description}</p>
         )}

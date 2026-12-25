@@ -39,10 +39,10 @@ func main() {
 	orderRepo := repository.NewPostgresOrderRepository(db)
 	responseRepo := repository.NewPostgresResponseRepository(db)
 
-	authService := service.NewAuthService(userRepo, tokenService, cfg.TelegramClientID)
+	authService := service.NewAuthService(userRepo, tokenService, cfg.ClientID)
 	orderService := service.NewOrderService(orderRepo)
 	profileService := service.NewProfileService(userRepo, orderRepo)
-	responseService := service.NewResponseService(responseRepo, orderRepo)
+	responseService := service.NewResponseService(responseRepo)
 
 	server := handlers.NewServer(authService, orderService, profileService, responseService, repository.NewSavedOrders(db))
 

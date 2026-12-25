@@ -8,30 +8,18 @@ import (
 
 type ResponseService struct {
 	responses repository.ResponseRepository
-	orders    repository.OrderRepository
 }
 
-func NewResponseService(responses repository.ResponseRepository, orders repository.OrderRepository) *ResponseService {
-	return &ResponseService{
-		responses: responses,
-		orders:    orders,
-	}
+func NewResponseService(responses repository.ResponseRepository) *ResponseService {
+	return &ResponseService{responses: responses}
 }
 
 func (s *ResponseService) CreateApply(ctx context.Context, orderID, userID string) error {
-	return s.responses.CreateResponse(ctx, orderID, userID, "apply")
+	return s.responses.CreateApply(ctx, orderID, userID)
 }
 
 func (s *ResponseService) CreateOffer(ctx context.Context, fromUserID, toUserID, orderID string) error {
-	exists, err := s.orders.ExistsByIDAndUserID(ctx, orderID, fromUserID)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return ErrForbidden
-	}
-
-	return s.responses.CreateResponse(ctx, orderID, toUserID, "offer")
+	return s.responses.CreateOffer(ctx, fromUserID, toUserID, orderID)
 }
 
 func (s *ResponseService) UpdateStatus(ctx context.Context, responseID, userID string, status api.UpdateResponseStatusRequestStatus) error {
@@ -48,16 +36,20 @@ func (s *ResponseService) DeleteResponse(ctx context.Context, responseID, userID
 	return s.responses.DeleteResponse(ctx, responseID, userID)
 }
 
-func (s *ResponseService) ListMyOffers(ctx context.Context, userID string) ([]api.Response, error) {
-	responses, err := s.responses.ListMyOffers(ctx, userID)
+func (s *ResponseService) ActivityCounts(ctx context.Context, userID string) (api.ActivityCounts, error) {
+	return s.responses.ActivityCounts(ctx, userID)
+}
+
+func (s *ResponseService) ListSentOffers(ctx context.Context, userID string, page int) ([]api.Response, error) {
+	responses, err := s.responses.ListSentOffers(ctx, userID, page)
 	if err != nil {
 		return nil, err
 	}
 	return visibleContacts(responses, userID), nil
 }
 
-func (s *ResponseService) ListMyResponses(ctx context.Context, userID string) ([]api.Response, error) {
-	responses, err := s.responses.ListMyResponses(ctx, userID)
+func (s *ResponseService) ListMyResponses(ctx context.Context, userID string, kind api.ResponseType, page *int) ([]api.Response, error) {
+	responses, err := s.responses.ListMyResponses(ctx, userID, kind, page)
 	if err != nil {
 		return nil, err
 	}

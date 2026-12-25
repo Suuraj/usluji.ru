@@ -70,22 +70,20 @@ func (e UpdateResponseStatusRequestStatus) Valid() bool {
 	}
 }
 
+// ActivityCounts defines model for ActivityCounts.
+type ActivityCounts struct {
+	Offers    int `json:"offers"`
+	Orders    int `json:"orders"`
+	Responses int `json:"responses"`
+	Sent      int `json:"sent"`
+}
+
 // AuthResponse defines model for AuthResponse.
 type AuthResponse struct {
 	Name     string             `json:"name"`
 	PhotoUrl *string            `json:"photo_url,omitempty"`
 	Token    string             `json:"token"`
 	UserId   openapi_types.UUID `json:"user_id"`
-}
-
-// CreateOrderRequest defines model for CreateOrderRequest.
-type CreateOrderRequest struct {
-	Address     *string  `json:"address"`
-	Description string   `json:"description"`
-	Lat         *float64 `json:"lat"`
-	Lng         *float64 `json:"lng"`
-	Price       *int64   `json:"price"`
-	Title       string   `json:"title"`
 }
 
 // CreateOrderResponse defines model for CreateOrderResponse.
@@ -104,6 +102,13 @@ type GeoPoint struct {
 	Lng *float64 `json:"lng"`
 }
 
+// MyResponse defines model for MyResponse.
+type MyResponse struct {
+	Id     openapi_types.UUID `json:"id"`
+	Status ResponseStatus     `json:"status"`
+	Type   ResponseType       `json:"type"`
+}
+
 // OfferToUserRequest defines model for OfferToUserRequest.
 type OfferToUserRequest struct {
 	OrderId openapi_types.UUID `json:"order_id"`
@@ -117,6 +122,7 @@ type Order struct {
 	Distance    *float64           `json:"distance"`
 	Id          openapi_types.UUID `json:"id"`
 	Location    *GeoPoint          `json:"location"`
+	MyResponse  *MyResponse        `json:"my_response,omitempty"`
 	PhotoUrl    *string            `json:"photo_url"`
 	Price       *int64             `json:"price"`
 	TgUsername  *string            `json:"tg_username"`
@@ -126,13 +132,23 @@ type Order struct {
 	UserRating  *float64           `json:"user_rating"`
 }
 
+// OrderInput Editable order fields. Supply both coordinates or neither.
+type OrderInput struct {
+	Address     *string  `json:"address"`
+	Description string   `json:"description"`
+	Lat         *float64 `json:"lat"`
+	Lng         *float64 `json:"lng"`
+	Price       *int64   `json:"price"`
+	Title       string   `json:"title"`
+}
+
 // ProfileDetailResponse defines model for ProfileDetailResponse.
 type ProfileDetailResponse struct {
 	Orders  []Order `json:"orders"`
 	Profile User    `json:"profile"`
 }
 
-// Response defines model for Response.
+// Response User fields describe the other party. Telegram contact is available after acceptance.
 type Response struct {
 	CreatedAt  time.Time          `json:"created_at"`
 	Id         openapi_types.UUID `json:"id"`
@@ -147,10 +163,10 @@ type Response struct {
 	UserRating *float64           `json:"user_rating"`
 }
 
-// ResponseStatus defines model for Response.Status.
+// ResponseStatus defines model for ResponseStatus.
 type ResponseStatus string
 
-// ResponseType defines model for Response.Type.
+// ResponseType defines model for ResponseType.
 type ResponseType string
 
 // SavedOrderIds defines model for SavedOrderIds.
@@ -201,8 +217,14 @@ type User struct {
 	TgUsername  *string            `json:"tg_username"`
 }
 
+// Page defines model for Page.
+type Page = int
+
 // BadRequest defines model for BadRequest.
 type BadRequest = Error
+
+// DuplicateResponse defines model for DuplicateResponse.
+type DuplicateResponse = Error
 
 // Forbidden defines model for Forbidden.
 type Forbidden = Error
@@ -215,6 +237,24 @@ type NotFound = Error
 
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
+
+// GetMyOffersParams defines parameters for GetMyOffers.
+type GetMyOffersParams struct {
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// GetMyResponsesParams defines parameters for GetMyResponses.
+type GetMyResponsesParams struct {
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+}
+
+// GetMySentOffersParams defines parameters for GetMySentOffers.
+type GetMySentOffersParams struct {
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+}
 
 // GetOrdersParams defines parameters for GetOrders.
 type GetOrdersParams struct {
@@ -229,7 +269,9 @@ type GetOrdersParams struct {
 	// Sort distance, date or price_asc/price_desc for orders, distance or rating for profiles
 	Sort   *string  `form:"sort,omitempty" json:"sort,omitempty"`
 	Radius *float64 `form:"radius,omitempty" json:"radius,omitempty"`
-	Page   *int     `form:"page,omitempty" json:"page,omitempty"`
+
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 }
 
 // LookupOrdersJSONBody defines body for LookupOrders for application/json ContentType.
@@ -248,7 +290,9 @@ type GetProfilesParams struct {
 	// Sort distance, date or price_asc/price_desc for orders, distance or rating for profiles
 	Sort   *string  `form:"sort,omitempty" json:"sort,omitempty"`
 	Radius *float64 `form:"radius,omitempty" json:"radius,omitempty"`
-	Page   *int     `form:"page,omitempty" json:"page,omitempty"`
+
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 }
 
 // GetProfileParams defines parameters for GetProfile.
@@ -258,7 +302,8 @@ type GetProfileParams struct {
 
 // GetUserOrdersParams defines parameters for GetUserOrders.
 type GetUserOrdersParams struct {
-	Page *int `form:"page,omitempty" json:"page,omitempty"`
+	// Page One-based page of 20 items. Defaults to page 1 except for /my/offers and /my/responses, which return the full history if omitted.
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 }
 
 // AuthenticateTelegramJSONRequestBody defines body for AuthenticateTelegram for application/json ContentType.
@@ -268,10 +313,13 @@ type AuthenticateTelegramJSONRequestBody = TelegramAuthRequest
 type SaveOrdersJSONRequestBody = SavedOrderIds
 
 // CreateOrderJSONRequestBody defines body for CreateOrder for application/json ContentType.
-type CreateOrderJSONRequestBody = CreateOrderRequest
+type CreateOrderJSONRequestBody = OrderInput
 
 // LookupOrdersJSONRequestBody defines body for LookupOrders for application/json ContentType.
 type LookupOrdersJSONRequestBody = LookupOrdersJSONBody
+
+// UpdateOrderJSONRequestBody defines body for UpdateOrder for application/json ContentType.
+type UpdateOrderJSONRequestBody = OrderInput
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = UpdateProfileRequest
@@ -290,12 +338,15 @@ type ServerInterface interface {
 
 	// (GET /auth/telegram)
 	StartTelegramLogin(c *gin.Context)
+	// GetActivityCounts Count the current user's orders, applications, received and sent offers
+	// (GET /my/activity-counts)
+	GetActivityCounts(c *gin.Context)
 	// GetMyOffers List offers received by the current user
 	// (GET /my/offers)
-	GetMyOffers(c *gin.Context)
+	GetMyOffers(c *gin.Context, params GetMyOffersParams)
 	// GetMyResponses List applications sent by the current user
 	// (GET /my/responses)
-	GetMyResponses(c *gin.Context)
+	GetMyResponses(c *gin.Context, params GetMyResponsesParams)
 
 	// (GET /my/saved-orders)
 	GetSavedOrders(c *gin.Context)
@@ -305,6 +356,9 @@ type ServerInterface interface {
 
 	// (DELETE /my/saved-orders/{id})
 	RemoveSavedOrder(c *gin.Context, id openapi_types.UUID)
+	// GetMySentOffers List offers sent by the current order owner, newest first
+	// (GET /my/sent-offers)
+	GetMySentOffers(c *gin.Context, params GetMySentOffersParams)
 	// GetOrders List orders near location
 	// (GET /orders)
 	GetOrders(c *gin.Context, params GetOrdersParams)
@@ -317,6 +371,9 @@ type ServerInterface interface {
 	// GetOrder Get order by ID
 	// (GET /orders/{id})
 	GetOrder(c *gin.Context, id openapi_types.UUID)
+	// UpdateOrder Replace the editable fields of an order owned by the current user
+	// (PUT /orders/{id})
+	UpdateOrder(c *gin.Context, id openapi_types.UUID)
 	// RespondToOrder Apply to an order
 	// (POST /orders/{id}/respond)
 	RespondToOrder(c *gin.Context, id openapi_types.UUID)
@@ -338,7 +395,7 @@ type ServerInterface interface {
 	// GetUserOrders List orders created by a user
 	// (GET /profiles/{id}/orders)
 	GetUserOrders(c *gin.Context, id openapi_types.UUID, params GetUserOrdersParams)
-	// DeleteResponse Delete an application submitted by the current user
+	// DeleteResponse Withdraw an application or offer sent by the current user unless accepted
 	// (DELETE /responses/{id})
 	DeleteResponse(c *gin.Context, id openapi_types.UUID)
 	// UpdateResponseStatus Accept or reject a response
@@ -381,8 +438,8 @@ func (siw *ServerInterfaceWrapper) StartTelegramLogin(c *gin.Context) {
 	siw.Handler.StartTelegramLogin(c)
 }
 
-// GetMyOffers operation middleware
-func (siw *ServerInterfaceWrapper) GetMyOffers(c *gin.Context) {
+// GetActivityCounts operation middleware
+func (siw *ServerInterfaceWrapper) GetActivityCounts(c *gin.Context) {
 
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
@@ -391,12 +448,53 @@ func (siw *ServerInterfaceWrapper) GetMyOffers(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetMyOffers(c)
+	siw.Handler.GetActivityCounts(c)
+}
+
+// GetMyOffers operation middleware
+func (siw *ServerInterfaceWrapper) GetMyOffers(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMyOffersParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", c.Request.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMyOffers(c, params)
 }
 
 // GetMyResponses operation middleware
 func (siw *ServerInterfaceWrapper) GetMyResponses(c *gin.Context) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMyResponsesParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", c.Request.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -404,7 +502,7 @@ func (siw *ServerInterfaceWrapper) GetMyResponses(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetMyResponses(c)
+	siw.Handler.GetMyResponses(c, params)
 }
 
 // GetSavedOrders operation middleware
@@ -456,6 +554,33 @@ func (siw *ServerInterfaceWrapper) RemoveSavedOrder(c *gin.Context) {
 	}
 
 	siw.Handler.RemoveSavedOrder(c, id)
+}
+
+// GetMySentOffers operation middleware
+func (siw *ServerInterfaceWrapper) GetMySentOffers(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMySentOffersParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", c.Request.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMySentOffers(c, params)
 }
 
 // GetOrders operation middleware
@@ -590,6 +715,31 @@ func (siw *ServerInterfaceWrapper) GetOrder(c *gin.Context) {
 	}
 
 	siw.Handler.GetOrder(c, id)
+}
+
+// UpdateOrder operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrder(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateOrder(c, id)
 }
 
 // RespondToOrder operation middleware
@@ -921,6 +1071,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/orders", wrapper.GetOrders)
 	router.POST(options.BaseURL+"/orders", wrapper.CreateOrder)
 	router.GET(options.BaseURL+"/orders/:id", wrapper.GetOrder)
+	router.PUT(options.BaseURL+"/orders/:id", wrapper.UpdateOrder)
 	router.POST(options.BaseURL+"/orders/:id/respond", wrapper.RespondToOrder)
 	router.GET(options.BaseURL+"/orders/:id/responses", wrapper.GetOrderResponses)
 	router.PUT(options.BaseURL+"/profile", wrapper.UpdateProfile)
@@ -928,6 +1079,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/profiles/:id", wrapper.GetProfile)
 	router.GET(options.BaseURL+"/profiles/:id/orders", wrapper.GetUserOrders)
 	router.POST(options.BaseURL+"/profiles/:id/offer", wrapper.OfferToUser)
+	router.GET(options.BaseURL+"/my/activity-counts", wrapper.GetActivityCounts)
+	router.GET(options.BaseURL+"/my/sent-offers", wrapper.GetMySentOffers)
 	router.GET(options.BaseURL+"/my/offers", wrapper.GetMyOffers)
 	router.GET(options.BaseURL+"/my/responses", wrapper.GetMyResponses)
 	router.PATCH(options.BaseURL+"/responses/:id/status", wrapper.UpdateResponseStatus)

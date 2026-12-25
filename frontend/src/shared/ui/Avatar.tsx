@@ -23,7 +23,7 @@ export const Avatar = ({ src, name, className }: AvatarProps) => {
       role='img'
       aria-label={name}
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-black/5 font-medium',
+        'dark:bg-surface-muted dark:text-description dark:border-border relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-black/5 font-medium',
         tones[initial.charCodeAt(0) % tones.length],
         className,
       )}
@@ -34,7 +34,7 @@ export const Avatar = ({ src, name, className }: AvatarProps) => {
           src={src}
           loading='lazy'
           alt=''
-          className='absolute inset-0 size-full object-cover'
+          className='absolute inset-0 size-full object-cover dark:brightness-90 dark:saturate-75'
           onError={() => setFailedSrc(src)}
         />
       )}
